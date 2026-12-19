@@ -32,3 +32,20 @@ Depois de `docker compose down -v` é preciso rodar `db:migrate` e `ingest` de n
 Usuários de teste (senha de desenvolvimento `senha123`): `auditor.sul@auditor.local`, `gestor.sul@auditor.local`, idem para `sudeste` e `nordeste`, e `corporativo@auditor.local` (lê todas as regionais).
 
 Testes de integração (`npm run api -- test`) exigem o banco no ar (`docker compose up -d db`) e as migrations aplicadas.
+
+## API
+
+```bash
+npm run api -- build && npm run api -- start      # API em http://localhost:3001
+```
+
+- Swagger (OpenAPI): http://localhost:3001/docs
+- Login: `POST /auth/login` com um usuário de teste; use o `accessToken` como `Authorization: Bearer <token>`.
+
+| Usuário | Papel | Regional | Pode |
+|---|---|---|---|
+| `auditor.<regional>@auditor.local` | Auditor regional | SUL / SUDESTE / NORDESTE | ler, rejeitar, perguntar |
+| `gestor.<regional>@auditor.local` | Gestor regional | idem | ler, rejeitar, aprovar, perguntar |
+| `corporativo@auditor.local` | Auditor corporativo | todas | ler e perguntar (não decide) |
+
+Erros: 401 sem token; 403 papel sem permissão; 404 inexistente ou de outra regional; 409 conflito de decisão; 422 decisão inválida.

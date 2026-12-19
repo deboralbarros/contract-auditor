@@ -31,3 +31,9 @@ Avaliei usar o `dt_upload` do GED como data de efeito aproximada e descartei, pe
 
 ## Concorrência nas decisões
 Duas barreiras independentes: (1) lock otimista, um único `UPDATE ... WHERE status = 'OPEN' AND version = ?`, em que quem perde recebe 409 (`ALREADY_DECIDED` ou `STALE_VERSION`); (2) `UNIQUE(Decision.exceptionId)`, que o banco impõe mesmo se a aplicação for contornada. A mudança de estado, a decisão e o log de auditoria são uma transação só. A ingestão usa um advisory lock por contrato e upsert por `dedupeKey`, então rodar duas vezes em paralelo não duplica nada e nunca sobrescreve uma decisão humana.
+
+## Isolamento entre regionais
+- **Escopo na query:** `tenantWhere(user)` entra no `where` de toda consulta de dados de tenant (listagem, detalhe, linha do tempo, decisão, `/ask`). Linhas de outra regional nunca saem do banco. Usuário de papel regional sem regional cadastrada não vê nada (falha fechada).
+- **Duas barreiras:** o CASL declara o que cada papel pode fazer (RBAC) e a condição de regional sobre o objeto (ABAC). Ele corta o papel antes do handler e confere o objeto depois da busca, caso uma query esqueça o escopo.
+- **404 e 403:** recurso inexistente e recurso de outra regional respondem 404 com corpo idêntico, para não revelar o que existe. 403 só quando o papel não pode executar a operação, e é decidido antes de olhar o recurso, então também não revela nada. Um auditor que tenta aprovar recebe 403 mesmo em exceção de outra regional.
+- **Parâmetros de escopo recusados:** campos desconhecidos na query ou no corpo geram 400 (`forbidNonWhitelisted`), então `?regional=NORDESTE` não amplia nada.

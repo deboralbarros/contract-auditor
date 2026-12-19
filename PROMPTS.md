@@ -64,3 +64,20 @@ Ajustes decididos por mim sobre o plano proposto:
 - O `prisma migrate diff` gera `CREATE SCHEMA`, que o role `app` não pode executar (`permission denied for database`). Removi essa linha da migration: o schema é criado por `db/source/00_init.sql`.
 - O `_prisma_migrations` fica no schema `audit` (`?schema=audit` na URL), porque o role `app` não escreve em `public`.
 - **NestJS 12 é ESM puro e o Jest 30 não o carrega em CommonJS.** Compilar a API para ESM exigiria extensões `.js` em todos os imports e o modo experimental do Jest. Pela mesma regra do TypeScript, **fixei o NestJS 11.2.14 (CJS)**, com CLI 11.0.24, e a suíte inteira voltou a passar.
+
+## 11. Passo 5: auth, RBAC/ABAC e BFF com isolamento regional
+**Prompt:** implementar JWT, Guards RBAC com CASL e os endpoints do BFF; garantir que o escopo regional está na própria query e que os testes de isolamento cobrem todas as rotas (listagem, detalhe, linha do tempo, decisão e `/ask`) com 404 para outra regional e 403 para papel insuficiente.
+**Resultado:**
+- Rotas: `POST /auth/login`, `GET /auth/me`, `GET /exceptions`, `GET /exceptions/:id`, `POST /exceptions/:id/decision`, `GET /contracts/:code/timeline`, `POST /contracts/:code/ask`, `GET /health`.
+- **Escopo na query:** `tenantWhere(user)` é espalhado no `where` de toda consulta de dados de tenant. O CASL (RBAC por papel + condição ABAC de regional) é a segunda barreira: checa o papel antes do handler (403) e o objeto depois da busca (404).
+- **Contrato de erros:** 401 sem token; 403 quando o papel não pode executar a operação, independente do recurso (por isso não vaza nada); 404 para recurso inexistente ou de outra regional, com corpo idêntico; 409/422 para regras de domínio.
+- Papéis: auditor regional lê, rejeita e pergunta; gestor regional também aprova; corporativo lê e pergunta em todas as regionais, mas não decide.
+**Testes (35 de HTTP, banco real):** cada uma das 5 rotas é exercitada com sem token (401), papel desconhecido com token válido (403, negado por padrão), outra regional (404 idêntico a "não existe"), papel insuficiente (403) e regional correta (200). Fixtures próprias criadas e removidas no teste, sem tocar nos dados da demonstração. Inclui 10 requisições de decisão paralelas (1 vence, 9 recebem 409), tentativa de ampliar o escopo pela query string (`?regional=` é rejeitado), usuário regional sem regional (não vê nada) e *spies* provando que `regional` vai no `where` enviado ao Prisma.
+**Verificação por mutação:** desliguei o `tenantWhere` e 7 testes falharam; restaurei e os 36 voltaram a passar. Observação: com o escopo desligado, o detalhe e a linha do tempo ainda respondem 404 por causa da checagem de objeto do CASL, o que confirma as duas barreiras independentes.
+**Dependências novas (justificativa):** `@nestjs/jwt` (JWT), `@casl/ability` (RBAC/ABAC pedido no enunciado), `class-validator` e `class-transformer` (validação de DTO, rejeitando campos desconhecidos), `@nestjs/swagger` (OpenAPI) e `supertest` (testes HTTP). Hash de senha usa `scrypt` da biblioteca padrão do Node, sem dependência.
+**Problemas encontrados e ajustes manuais:**
+- `process.loadEnvFile` não existe no `process` do Jest e o erro era engolido; troquei por um leitor de `.env` de 15 linhas.
+- `tsconfig` com `incremental` fazia o `nest build` apagar o `dist` sem reemitir arquivos; removi `incremental`.
+- Depois de várias reinstalações o npm deixou `@nestjs/platform-express` fora do `node_modules` da raiz e o Nest não o achava; resolvi com instalação limpa.
+- Parâmetro com valor padrão no construtor do `AuditDb` foi tratado como dependência injetável; removido.
+- Erros de teste meus corrigidos: linhas de `it.each` com tamanhos diferentes (o Jest passou `done` como terceiro argumento), e-mail de fixture com maiúsculas contra login que normaliza para minúsculas, e um teste de vazamento que ecoava o segredo na própria pergunta.
