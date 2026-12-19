@@ -23,10 +23,12 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <h1>Fila de exceções</h1>
-      <p className="muted">{data.total} exceções encontradas. Os valores abaixo vêm do motor determinístico; a IA só aparece na minuta.</p>
+      <div className="page-head">
+        <h1>Fila de exceções</h1>
+        <p className="muted">{data.total} exceções encontradas. Os valores abaixo vêm do motor determinístico; a IA só aparece na minuta.</p>
+      </div>
 
-      <form className="filters" method="get">
+      <form className="filters card" method="get" aria-label="Filtros da fila">
         <label>Status
           <select name="status" defaultValue={sp.status ?? ''}>
             <option value="">Todos</option>
@@ -58,8 +60,12 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
       </form>
 
       {data.items.length === 0 ? (
-        <div className="card muted">Nenhuma exceção com esses filtros.</div>
+        <div className="card state">
+          <div className="state-icon" aria-hidden="true">∅</div>
+          <p className="muted">Nenhuma exceção com esses filtros.</p>
+        </div>
       ) : (
+        <div className="table-wrap">
         <table>
           <thead>
             <tr><th>Severidade</th><th>Exceção</th><th>Contrato</th><th>Regional</th><th className="num">Impacto</th><th>Status</th><th>Detectada</th></tr>
@@ -74,13 +80,14 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
                 </td>
                 <td>{e.contractCode}<div className="muted">{categoryLabel(e.category)}</div></td>
                 <td>{e.regional}</td>
-                <td className="num">{money(e.impactCents)}</td>
+                <td className="num money">{money(e.impactCents)}</td>
                 <td><span className={`badge ${e.status}`}>{STATUS[e.status]}</span></td>
                 <td>{dateBR(e.detectedAt)}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       <div className="pager">

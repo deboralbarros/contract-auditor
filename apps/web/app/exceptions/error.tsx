@@ -4,6 +4,7 @@
 export default function ErrorBoundary({ reset }: { error: Error; reset: () => void }) {
   return (
     <div className="card state" role="alert">
+      <div className="state-icon" aria-hidden="true">!</div>
       <h1>Não foi possível carregar esta tela</h1>
       <p className="muted">O serviço pode estar temporariamente indisponível. Seus dados não foram alterados.</p>
       <div className="row" style={{ justifyContent: 'center' }}>
