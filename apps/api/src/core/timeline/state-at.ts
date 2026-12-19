@@ -1,6 +1,6 @@
 import { PriceVersion } from '../pricing/price-versions';
 import { Cents, DateInterval, IsoDate } from '../types';
-import { ContractTerms, ExecutionStatus, statusOnExecutionDate } from './contract-terms';
+import { ceilingOn, ContractTerms, ExecutionStatus, statusOnExecutionDate } from './contract-terms';
 
 export interface StateAt {
   date: IsoDate;
@@ -12,7 +12,7 @@ export interface StateAt {
 
 /** "Which contractual version applies to a service executed on `date`?" Pure function over consolidated data. */
 export function stateAt(
-  terms: Pick<ContractTerms, 'code' | 'startDate' | 'originalEnd' | 'extensionEnd' | 'effectiveEnd' | 'terminationCutoff' | 'suspensions' | 'ceilingCents' | 'addendaCents' | 'issues'>,
+  terms: Pick<ContractTerms, 'code' | 'startDate' | 'originalEnd' | 'extensionEnd' | 'effectiveEnd' | 'terminationCutoff' | 'suspensions' | 'ceilingCents' | 'addendaCents' | 'issues'> & { addenda?: ContractTerms['addenda'] },
   versions: PriceVersion[],
   date: IsoDate,
 ): StateAt {
@@ -23,7 +23,7 @@ export function stateAt(
   return {
     date,
     status: statusOnExecutionDate(terms as ContractTerms, date),
-    ceilingCents: terms.ceilingCents,
+    ceilingCents: terms.addenda ? ceilingOn({ ...terms, addenda: terms.addenda }, date) : terms.ceilingCents,
     pricesInForce: [...inForce.values()].sort((a, b) => a.itemCode.localeCompare(b.itemCode)),
   };
 }

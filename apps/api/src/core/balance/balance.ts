@@ -27,23 +27,31 @@ export interface BalanceResult {
   running: { lineId: number; runningCents: Cents }[];
   /** First movement that pushed consumption above the ceiling. */
   firstBreach: { lineId: number; excessCents: Cents } | null;
+  /** Ceiling in force on the date of that first breaching movement (differs from `ceilingCents` when addenda have effect dates). */
+  ceilingAtFirstBreachCents: Cents | null;
 }
 
 /**
  * Balance is always derived from the movements (never trusted from `vl_saldo_calculado`, which holds only the
  * initial value). Pure and idempotent: calling it twice with the same input yields the same result, so
- * concurrent recomputation can never double-count.
+ * concurrent recomputation can never double-count. `ceilingOn` makes the limit depend on the movement date (addenda
+ * with a stated effect date); without it the final ceiling applies to every movement.
  */
-export function computeBalance(ceilingCents: Cents, movements: Movement[]): BalanceResult {
+export function computeBalance(ceilingCents: Cents, movements: Movement[], ceilingOn?: (date: IsoDate) => Cents): BalanceResult {
   const ordered = [...movements].sort(chronological);
   let running = 0;
   let firstBreach: BalanceResult['firstBreach'] = null;
+  let ceilingAtBreach: Cents | null = null;
   const trail = ordered.map((m) => {
     running += signedCents(m);
-    if (!firstBreach && running > ceilingCents) firstBreach = { lineId: m.lineId, excessCents: running - ceilingCents };
+    const limit = ceilingOn ? ceilingOn(m.issueDate) : ceilingCents;
+    if (!firstBreach && running > limit) {
+      firstBreach = { lineId: m.lineId, excessCents: running - limit };
+      ceilingAtBreach = limit;
+    }
     return { lineId: m.lineId, runningCents: running };
   });
-  return { ceilingCents, consumedCents: running, balanceCents: ceilingCents - running, running: trail, firstBreach };
+  return { ceilingCents, consumedCents: running, balanceCents: ceilingCents - running, running: trail, firstBreach, ceilingAtFirstBreachCents: ceilingAtBreach };
 }
 
 export interface ReversalCheck {

@@ -169,6 +169,17 @@ const balanceCeiling: AuditRule = {
     const line = ctx.movements.find((m) => m.lineId === breach.lineId)!;
     const initial = ctx.terms.ceilingCents - ctx.terms.addendaCents;
     const currentOverrun = Math.max(ctx.balance.consumedCents - ctx.terms.ceilingCents, 0);
+    // The breach can predate an addendum that raised the ceiling later: the whole amount may be covered NOW, but the
+    // billing happened above the ceiling in force at the time. Then the impact is the excess at that moment.
+    const coveredLater = currentOverrun === 0 && (ctx.balance.ceilingAtFirstBreachCents ?? ctx.terms.ceilingCents) < ctx.terms.ceilingCents;
+    const impact = coveredLater ? breach.excessCents : currentOverrun;
+    const addendaMemory = ctx.terms.addenda.map((a) => ({
+      label: `Aditivo ${a.n}: ${brl(a.cents)}`,
+      value:
+        a.dateBasis === 'STATED_IN_TEXT'
+          ? `vigente desde ${day(a.effectiveFrom!)} (data declarada no texto do aditivo)`
+          : `vigente desde o início do contrato (data de efeito não informada, requer revisão humana${a.review === 'MALFORMED_DATE' ? '; o texto traz uma data inválida' : a.review === 'CONFLICTING_DATES' ? '; o texto traz datas conflitantes' : a.review === 'BEFORE_CONTRACT_START' ? '; a data declarada é anterior ao início do contrato' : ''})`,
+    }));
     return [
       {
         ruleCode: RULE.BALANCE_EXCEEDED,
@@ -177,16 +188,20 @@ const balanceCeiling: AuditRule = {
         boletimId: line.boletimId,
         lineIds: [breach.lineId],
         title: 'Saldo contratual excedido',
-        summary: `O faturamento acumulado ultrapassou o teto no documento ${line.docNo} (${day(line.issueDate)}); excesso atual de ${brl(currentOverrun)}.`,
-        impactCents: currentOverrun,
+        summary: coveredLater
+          ? `O faturamento acumulado ultrapassou o teto vigente no documento ${line.docNo} (${day(line.issueDate)}), antes da data de efeito de um aditivo; excesso naquele momento de ${brl(breach.excessCents)}.`
+          : `O faturamento acumulado ultrapassou o teto no documento ${line.docNo} (${day(line.issueDate)}); excesso atual de ${brl(currentOverrun)}.`,
+        impactCents: impact,
         calcMemory: [
           { label: 'Teto inicial', value: brl(initial) },
           { label: 'Aditivos (colunas fixas 1 e 2)', value: brl(ctx.terms.addendaCents) },
+          ...addendaMemory,
           { label: 'Teto efetivo', value: brl(ctx.terms.ceilingCents) },
           { label: 'Consumido (faturas − estornos)', value: brl(ctx.balance.consumedCents) },
           { label: 'Saldo atual', value: brl(ctx.balance.balanceCents) },
           { label: 'Excesso atual sobre o teto', value: brl(currentOverrun) },
           { label: 'Lançamento que rompeu o teto', value: `linha ${breach.lineId}, doc ${line.docNo}, ${day(line.issueDate)}: excesso naquele momento de ${brl(breach.excessCents)}` },
+          ...(ctx.balance.ceilingAtFirstBreachCents !== null && ctx.balance.ceilingAtFirstBreachCents !== ctx.terms.ceilingCents ? [{ label: 'Teto vigente naquela data', value: brl(ctx.balance.ceilingAtFirstBreachCents) }] : []),
           { label: 'Observação', value: 'vl_saldo_calculado da origem reflete só o saldo inicial e é ignorado.' },
         ],
         clauseTopic: 'VALUE',

@@ -1,3 +1,4 @@
+import { AddendumEffect } from '../parsing/addendum-dates';
 import { parseBrDate } from '../parsing/dates';
 import { maxDate, minDate } from '../parsing/dates';
 import { parseLegalNotes } from '../parsing/legal-notes';
@@ -13,7 +14,22 @@ export interface RawContract {
   ceilingInitialCents: Cents;
   addendum1Cents: Cents | null;
   addendum2Cents: Cents | null;
+  /** What each addendum text says about its effect date (absent = not looked at = not stated). */
+  addendum1Effect?: AddendumEffect;
+  addendum2Effect?: AddendumEffect;
   legalNotes: string | null;
+}
+
+/** A financial addendum and when it starts to count towards the ceiling. */
+export interface AddendumTerm {
+  n: 1 | 2;
+  cents: Cents;
+  /** null = no usable date: counted from the contract start (ASSUMED_FROM_START) and flagged for human review. */
+  effectiveFrom: IsoDate | null;
+  dateBasis: 'STATED_IN_TEXT' | 'ASSUMED_FROM_START';
+  /** Why the date could not be used, when it could not. */
+  review: null | 'NOT_STATED' | 'MALFORMED_DATE' | 'CONFLICTING_DATES' | 'BEFORE_CONTRACT_START';
+  statedPhrase: string | null;
 }
 
 export interface ContractTerms {
@@ -26,6 +42,7 @@ export interface ContractTerms {
   /** initial ceiling + addendum 1 + addendum 2 (NULL = 0). */
   ceilingCents: Cents;
   addendaCents: Cents;
+  addenda: AddendumTerm[];
   suspensions: DateInterval[];
   terminationCutoff: IsoDate | null;
   issues: DataIssue[];
@@ -54,6 +71,17 @@ export function buildContractTerms(raw: RawContract): ContractTerms {
   if (lastEnd) effectiveEnd = notes.terminationCutoff ? minDate(lastEnd, notes.terminationCutoff) : lastEnd;
 
   const addendaCents = (raw.addendum1Cents ?? 0) + (raw.addendum2Cents ?? 0);
+  const addenda: AddendumTerm[] = ([[1, raw.addendum1Cents, raw.addendum1Effect], [2, raw.addendum2Cents, raw.addendum2Effect]] as const)
+    .filter(([, cents]) => !!cents)
+    .map(([n, cents, effect]): AddendumTerm => {
+      const e: AddendumEffect = effect ?? { status: 'NOT_STATED' };
+      if (e.status === 'STATED') {
+        // a date before the contract existed cannot be right: do not presume, ask for review
+        if (startDate && e.date < startDate) return { n, cents: cents!, effectiveFrom: null, dateBasis: 'ASSUMED_FROM_START', review: 'BEFORE_CONTRACT_START', statedPhrase: e.phrase };
+        return { n, cents: cents!, effectiveFrom: e.date, dateBasis: 'STATED_IN_TEXT', review: null, statedPhrase: e.phrase };
+      }
+      return { n, cents: cents!, effectiveFrom: null, dateBasis: 'ASSUMED_FROM_START', review: e.status === 'NOT_STATED' ? 'NOT_STATED' : e.reason, statedPhrase: e.status === 'UNRELIABLE' ? e.phrase : null };
+    });
   return {
     code: raw.code,
     startDate,
@@ -62,6 +90,7 @@ export function buildContractTerms(raw: RawContract): ContractTerms {
     effectiveEnd,
     ceilingCents: raw.ceilingInitialCents + addendaCents,
     addendaCents,
+    addenda,
     suspensions: notes.suspensions,
     terminationCutoff: notes.terminationCutoff,
     issues,
@@ -86,4 +115,13 @@ export function statusOnExecutionDate(terms: ContractTerms, executionDate: IsoDa
   const end = terms.extensionEnd && terms.originalEnd ? maxDate(terms.extensionEnd, terms.originalEnd) : (terms.extensionEnd ?? terms.originalEnd);
   if (end && executionDate > end) return 'AFTER_END';
   return 'IN_FORCE';
+}
+
+/**
+ * Ceiling in force on `date`: initial + the addenda already effective that day. An addendum without a usable
+ * date counts from the start (the previous behaviour), so contracts without stated dates are unchanged.
+ */
+export function ceilingOn(terms: Pick<ContractTerms, 'ceilingCents' | 'addendaCents' | 'addenda'>, date: IsoDate): Cents {
+  const initial = terms.ceilingCents - terms.addendaCents;
+  return initial + terms.addenda.reduce((sum, a) => sum + (a.effectiveFrom === null || a.effectiveFrom <= date ? a.cents : 0), 0);
 }

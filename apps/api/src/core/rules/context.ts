@@ -1,7 +1,7 @@
 import { computeBalance, Movement } from '../balance/balance';
 import { linkInvoicesToBulletins, Measurement } from '../balance/reconciliation';
 import { PriceVersion, RawPriceRow, resolvePriceVersions } from '../pricing/price-versions';
-import { buildContractTerms, RawContract } from '../timeline/contract-terms';
+import { buildContractTerms, ceilingOn, RawContract } from '../timeline/contract-terms';
 import { IsoDate } from '../types';
 import { RuleConfig, RuleContext } from './types';
 
@@ -37,7 +37,7 @@ export function buildRuleContext(input: AuditInput): RuleContext {
     measurements: input.measurements,
     movements: input.movements,
     links: linkInvoicesToBulletins(input.measurements, input.movements),
-    balance: computeBalance(terms.ceilingCents, input.movements),
+    balance: computeBalance(terms.ceilingCents, input.movements, (date) => ceilingOn(terms, date)),
     today: input.today,
     config: { ...DEFAULT_RULE_CONFIG, ...input.config },
     configOverrides: input.config ?? {},
