@@ -25,7 +25,7 @@ As tabelas de origem simulam sistemas legados; modelá-las com `prisma migrate` 
 Lock otimista (`UPDATE … WHERE status='OPEN' AND version=?`; quem perde recebe 409) e `UNIQUE(Decision.exceptionId)` no banco, na mesma transação do log de auditoria. A ingestão usa advisory lock por contrato e upsert por `dedupeKey`: rodar duas vezes não duplica nem sobrescreve decisão humana.
 
 ## 6. Isolamento entre regionais
-O escopo (`tenantWhere`) entra na query de toda consulta, então linhas de outra regional nem saem do banco; sem regional cadastrada, não vê nada. CASL decide o papel antes do handler e confere a regional do objeto depois. Inexistente e de outra regional dão o mesmo 404; 403 só por papel, decidido antes de olhar o recurso.
+O escopo (`tenantWhere`) entra na query de toda consulta, então linhas de outra regional nem saem do banco; sem regional cadastrada, não vê nada. CASL decide o papel antes do handler e confere a regional do objeto depois. Inexistente e de outra regional dão o mesmo 404; 403 só por papel, decidido antes de consultar o recurso (a validação do corpo vem antes e responde 400 para qualquer papel).
 
 ## 7. IA: governança e resiliência
 - A minuta só vale após aprovação de um gestor, que pode editá-la; aprovar apenas registra, nada é enviado.
