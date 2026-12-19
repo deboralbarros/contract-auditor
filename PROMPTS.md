@@ -82,3 +82,10 @@ O Docker foi validado em modo mock; o modo real foi validado fora do container. 
 - **Guarda:** um teste percorre todos os contratos do seed e falha se uma minuta (com e sem IA), um prompt, um achado ou um evento da linha do tempo trouxer "centavos", código de categoria cru ou palavras em inglês conhecidas; outro garante que o mapa de categorias do front e o da API são idênticos. A guarda foi validada por mutação (categoria crua na minuta faz o teste falhar).
 - **Efeito colateral:** a chave de deduplicação dos achados de dado inválido inclui a mensagem; ao reingerir, os achados antigos em inglês são substituídos pelos novos em pt-BR.
 - **Não verificado:** o texto que o Gemini real devolve (o prompt agora traz o valor já formatado, mas o modelo pode reescrever).
+
+## Mensagem do 400, testes de componente e portas
+
+- **Mensagem de erro da decisão:** o 400 de corpo inválido agora explica em pt-BR ("O campo "outcome" é obrigatório e deve ser "APPROVED" ou "REJECTED""; campo desconhecido: "O campo "X" não é aceito nesta operação"). O nome antigo não é alias. Mesmo status e mesmo formato (`message: string[]`); só o texto mudou, por uma fábrica de erros do `ValidationPipe`. Testado em HTTP, inclusive que nada é gravado.
+- **Testes de componente:** Select, modal de rejeição e linha do tempo, sem alterar os componentes. O teste da versão enviada foi validado por mutação (trocar `expectedVersion` o faz falhar). `npm test` na raiz roda a API e os componentes.
+- **Dependências de desenvolvimento (só em `apps/web`):** `vitest` (executor rápido com ESM/TS sem configuração extra), `jsdom` (DOM simulado), `@testing-library/react` e `user-event` (interação como a pessoa usa, por papéis e rótulos), `@testing-library/jest-dom` (asserções de acessibilidade legíveis).
+- **Portas:** `WEB_PORT` entrou no `.env.example`; README e `.env.example` explicam como trocar as três portas.
