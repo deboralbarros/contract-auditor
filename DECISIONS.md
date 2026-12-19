@@ -37,3 +37,12 @@ Duas barreiras independentes: (1) lock otimista, um único `UPDATE ... WHERE sta
 - **Duas barreiras:** o CASL declara o que cada papel pode fazer (RBAC) e a condição de regional sobre o objeto (ABAC). Ele corta o papel antes do handler e confere o objeto depois da busca, caso uma query esqueça o escopo.
 - **404 e 403:** recurso inexistente e recurso de outra regional respondem 404 com corpo idêntico, para não revelar o que existe. 403 só quando o papel não pode executar a operação, e é decidido antes de olhar o recurso, então também não revela nada. Um auditor que tenta aprovar recebe 403 mesmo em exceção de outra regional.
 - **Parâmetros de escopo recusados:** campos desconhecidos na query ou no corpo geram 400 (`forbidNonWhitelisted`), então `?regional=NORDESTE` não amplia nada.
+
+## IA: governança e resiliência
+- **Fronteira:** a IA só redige a minuta e responde o Q&A. Valores, datas, vigência e saldo vêm do `core` determinístico; o prompt os entrega prontos e proíbe refazer cálculos. O texto do GED vai marcado como dado, não como instrução.
+- **Aprovação humana:** a minuta só vale após aprovação de um gestor, que pode editá-la; a aprovação apenas registra, nada é enviado. A origem é preservada (`generatedByAi`, `edited`, hash do prompt e modelo).
+- **Falha nunca atinge os dados:** `GET /exceptions/:id` não toca no pipeline de IA. O stream da minuta termina sempre em `done`; se a IA falha (timeout, 5xx, rede, chave ausente, resposta inválida, circuito aberto), entra um modelo determinístico rotulado "Gerado sem IA". O Q&A, sem substituto seguro, devolve 503 claro.
+- **Resiliência:** timeouts do primeiro chunk e total, retry só para erros recuperáveis (429/5xx/rede), circuit breaker (3 falhas, 30 s), `reset` no stream quando uma tentativa falha depois de emitir texto.
+- **Sem SDK:** o adaptador Gemini usa `fetch` direto para a API REST de streaming, evitando uma dependência; a contrapartida é que ele não foi exercitado contra a API real nesta entrega.
+- **Cache de minuta:** reaproveita só texto gerado pelo mesmo modelo para os mesmos fatos, para a tela recarregar sem gastar uma chamada.
+- **Segredos:** a chave só existe no `.env` local (ignorado pelo git). O `.env.example` tem a variável vazia, e um teste automatizado impede que um arquivo rastreado contenha um padrão de chave real.

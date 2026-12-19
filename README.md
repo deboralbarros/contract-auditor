@@ -49,3 +49,20 @@ npm run api -- build && npm run api -- start      # API em http://localhost:3001
 | `corporativo@auditor.local` | Auditor corporativo | todas | ler e perguntar (não decide) |
 
 Erros: 401 sem token; 403 papel sem permissão; 404 inexistente ou de outra regional; 409 conflito de decisão; 422 decisão inválida.
+
+## IA (Gemini) e segredos
+
+`GEMINI_MODE=mock` (padrão) não usa rede nem chave: o mock é determinístico, simula ~5,5 s de latência na minuta e pode injetar falhas (`GEMINI_MOCK_FAILURE=error|timeout|midstream`) para ver o fallback.
+
+Para usar o Gemini de verdade, no **seu `.env` local** (que o git ignora):
+
+```
+GEMINI_MODE=real
+GEMINI_API_KEY=<sua chave>
+GEMINI_MODEL=gemini-2.5-flash   # ajuste se o modelo mudar
+```
+
+- **Nunca** coloque a chave no `.env.example` nem em código: ele é versionado. Um teste (`src/hygiene/secrets.spec.ts`) falha se um arquivo rastreado contiver algo parecido com uma chave.
+- Se a IA falhar (ou `real` sem chave), a minuta cai num modelo determinístico marcado **"Gerado sem IA"**, e os dados financeiros seguem normais.
+- A minuta só vale depois da aprovação de um gestor (`POST /exceptions/:id/draft/approve`); a aprovação apenas registra.
+- Em `NODE_ENV=production` defina um `JWT_SECRET` real: a API não sobe sem ele.
