@@ -81,7 +81,7 @@ Tipos das tabelas de origem: após mudar o DDL, `npm run api -- db:pull`.
 
 | Comando | O que cobre | Requisitos |
 |---|---|---|
-| `npm run api -- test` (o `npm test` de `apps/api`) | suíte de unidade (regras e parsing puros), HTTP com banco real (isolamento de **todas** as rotas), ingestão, concorrência, resiliência da IA, contrato OpenAPI e higiene de segredos | banco no ar + migrações |
+| `npm test` (equivale a `npm run api -- test`) | suíte de unidade (regras e parsing puros), HTTP com banco real (isolamento de **todas** as rotas), ingestão, concorrência, resiliência da IA, contrato OpenAPI e higiene de segredos | banco no ar + migrações |
 | `npm run test:e2e` | e2e com Playwright: login, abrir exceção, rejeitar com motivo, aprovar como gestor, 409 ao repetir, Q&A, componente Select | banco no ar, Google Chrome instalado |
 
 O Playwright **não toca nos dados de demonstração**: clona o banco para `auditor_e2e`, sobe uma API (:3101) e um web (:3211) próprios apontando para o clone e o apaga ao fim. Os testes de API são herméticos: o setup do Jest força `GEMINI_MODE=mock` e zera a chave, qualquer que seja o seu `.env`.

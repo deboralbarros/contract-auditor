@@ -7,6 +7,7 @@
   "scripts": {
     "api": "npm run -w apps/api",
     "web": "npm run -w apps/web",
+    "test": "npm run -w apps/api test",
     "test:e2e": "npm run build -w apps/api && npm run build -w apps/web && npm run test:e2e -w apps/web"
   },
   "devDependencies": {
