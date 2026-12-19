@@ -89,6 +89,16 @@ input, select, textarea { font: inherit; color: var(--c-ink); width: 100%; min-h
 textarea { min-height: 88px; resize: vertical; }
 input:hover, select:hover, textarea:hover { border-color: var(--c-ink-2); }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--c-action); outline-offset: 0; border-color: var(--c-action); }
+/* Native <select>, restyled: own arrow, same height/radius/outline as text inputs (keyboard + a11y stay native) */
+select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer; text-overflow: ellipsis;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%233a4a61' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center / 12px 8px; }
+select:focus { box-shadow: 0 0 0 3px rgb(29 78 216 / 20%); }
+input:focus, textarea:focus { box-shadow: 0 0 0 3px rgb(29 78 216 / 20%); }
+input:disabled, select:disabled, textarea:disabled { background-color: var(--c-neutral-bg); color: var(--c-muted); border-color: var(--c-line); cursor: not-allowed; opacity: 1; }
+select:disabled { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23909cae' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+[aria-invalid='true'], .is-invalid { border-color: var(--c-high) !important; background-color: var(--c-high-bg); }
+[aria-invalid='true']:focus, .is-invalid:focus { box-shadow: 0 0 0 3px rgb(180 35 24 / 20%); outline-color: var(--c-high); }
+input[type='date'] { appearance: none; -webkit-appearance: none; }
 ::placeholder { color: #7a8799; }
 
 /* ---- Badges: colour is never the only cue (each level has its own symbol + a text label) ---- */
