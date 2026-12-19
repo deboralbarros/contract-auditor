@@ -328,6 +328,12 @@ describe('POST /exceptions/:id/decision', () => {
     await decide('sulAuditor', ex.id, { outcome: 'REJECTED', reasonCode: 'OTHER' }).expect(422);
     await decide('sulAuditor', ex.id, { outcome: 'MAYBE' }).expect(400);
     await decide('sulAuditor', ex.id, { outcome: 'REJECTED', reasonCode: 'FALSE_POSITIVE', regional: 'NORDESTE' }).expect(400);
+    // wrong field name: the old name is NOT an alias, and the 400 says what to send (pt-BR)
+    const bad = await decide('sulAuditor', ex.id, { decision: 'APPROVE' }).expect(400);
+    expect(bad.body.message).toEqual(expect.arrayContaining(['O campo "decision" não é aceito nesta operação', 'O campo "outcome" é obrigatório e deve ser "APPROVED" ou "REJECTED"']));
+    expect(await db.decision.count({ where: { exceptionId: ex.id } })).toBe(0);
+    const badValue = await decide('sulAuditor', ex.id, { outcome: 'APPROVE' }).expect(400);
+    expect(badValue.body.message).toEqual(['O campo "outcome" é obrigatório e deve ser "APPROVED" ou "REJECTED"']);
     await api().post('/exceptions/not-a-uuid/decision').set(as('sulAuditor')).send({ outcome: 'REJECTED', reasonCode: 'FALSE_POSITIVE' }).expect(400);
     expect(await state(ex.id)).toMatchObject({ status: 'OPEN', version: 0 });
   });

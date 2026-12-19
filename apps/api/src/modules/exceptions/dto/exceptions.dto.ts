@@ -134,12 +134,12 @@ export class ExceptionDetailDto extends ExceptionSummaryDto {
 }
 
 export class DecideDto {
-  /** @example REJECTED */
-  @IsEnum(DecisionOutcome)
+  /** Obrigatório: `APPROVED` ou `REJECTED`. @example REJECTED */
+  @IsEnum(DecisionOutcome, { message: 'O campo "outcome" é obrigatório e deve ser "APPROVED" ou "REJECTED"' })
   outcome: DecisionOutcome;
 
   /** Required when rejecting. @example FALSE_POSITIVE */
-  @IsOptional() @IsEnum(RejectionReason)
+  @IsOptional() @IsEnum(RejectionReason, { message: 'O campo "reasonCode" deve ser um de: FALSE_POSITIVE, MISSING_DOCUMENT, RULE_NOT_APPLICABLE, DATA_ERROR, OTHER' })
   reasonCode?: RejectionReason;
 
   /** Required (min. 10 characters) when `reasonCode` is OTHER. @example Preço renegociado por e-mail em 12/2025 */
