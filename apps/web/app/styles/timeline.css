@@ -26,3 +26,6 @@
 .timeline .label .d { font-size: 11.5px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .chips { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--c-line); }
 @media (max-width: 760px) { .timeline { grid-template-columns: 120px 1fr; column-gap: var(--s-2); } .timeline .at-flag { font-size: 10.5px; } }
+
+.timeline .at-flag.end { transform: translateX(-100%); } .timeline .at-flag.end::after { left: auto; right: -1px; transform: none; }
+.timeline .at-flag.start { transform: none; } .timeline .at-flag.start::after { left: -1px; transform: none; }

@@ -68,7 +68,7 @@ export function Timeline({ data }: { data: TimelineData }) {
       <div className="timeline">
         <div />
         <div className="axis" aria-hidden="true">
-          <span className="at-flag" style={{ left: `${atPct}%` }}>Competência {dateBR(data.at)}</span>
+          <span className={`at-flag ${atPct > 88 ? 'end' : atPct < 12 ? 'start' : ''}`} style={{ left: `${atPct}%` }}>Competência {dateBR(data.at)}</span>
           {ticks.map((k) => (
             <span key={k.t} className={`tick ${k.january ? 'jan' : ''}`} style={{ left: `${pct(k.t)}%` }}>{k.label}</span>
           ))}
