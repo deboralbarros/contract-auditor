@@ -60,3 +60,10 @@ O Docker foi validado em modo mock; o modo real foi validado fora do container. 
 - **Campo em formulário GET:** o filtro da fila continua sendo um `<form method="get">`; o Select envia o valor por um `<input type="hidden">`.
 - **Ajuste nos testes:** `selectOption` virou clique no combobox e depois na opção; mais um teste novo do Select (mouse, teclado, Esc, clique fora, envio do filtro).
 - **Fora do escopo:** o seletor de competência é um `<input type="date">`, não um select, e foi mantido.
+
+## Data de efeito dos aditivos
+
+- **Pedido:** ler a data de efeito escrita no texto do aditivo, sem inventar datas; sem data, manter o comportamento e marcar para revisão humana.
+- **Resultado:** `core/parsing/addendum-dates.ts` (frases fixas, data estrita, conflito ou data inválida não presumem nada), teto por data no saldo, evento da linha do tempo com `STATED_IN_TEXT` ou `ASSUMED_FROM_START` e selo "revisão humana" no front.
+- **Achado importante:** o aditivo do `CT-2024-0101` traz a data (01/09/2025), mas é um reajuste de **preço**, não um aditivo de valor; ele já gerava a versão de preço correta. Por isso o teste do 0101 verifica a leitura da data no texto real, e o efeito sobre o saldo é provado com dados sintéticos. Os aditivos de valor do seed (0106 e 0107) não trazem data.
+- **Não verificado:** textos reais fora do seed; novas redações de data só serão reconhecidas se alguém acrescentar a frase.

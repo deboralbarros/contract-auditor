@@ -1,6 +1,6 @@
 import { dateBR, money } from '@/lib/format';
 
-export type TimelineEvent = { type: string; title: string; description: string; effectiveFrom: string; effectiveTo: string | null; amountCents: number | null; inForce: boolean };
+export type TimelineEvent = { type: string; title: string; description: string; effectiveFrom: string; effectiveTo: string | null; amountCents: number | null; inForce: boolean; evidence?: { dateBasis?: string } };
 export type TimelineData = {
   at: string;
   stateAt: { status: string; ceilingCents: number; pricesInForce: { itemCode: string; unitCents: number; validFrom: string; addendumNo: number | null }[] };
@@ -81,7 +81,7 @@ export function Timeline({ data }: { data: TimelineData }) {
           const width = Math.max(pct(to) - left, 0.6);
           const title = displayTitle(e);
           return (
-            <Row key={i} title={title} dates={range(e)} inForce={e.inForce} hint={`${e.description}${e.amountCents != null ? ` · ${money(e.amountCents)}` : ''}`}>
+            <Row key={i} title={title} dates={range(e)} review={e.type === 'ADDENDUM_VALUE' && e.evidence?.dateBasis === 'ASSUMED_FROM_START'} inForce={e.inForce} hint={`${e.description}${e.amountCents != null ? ` · ${money(e.amountCents)}` : ''}`}>
               {ticks.map((k) => <span key={k.t} className="grid" style={{ left: `${pct(k.t)}%` }} />)}
               <div className={`bar ${e.type} ${e.inForce ? 'inforce' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} title={`${title}: ${range(e)}${e.inForce ? ' (em vigor na competência)' : ''}`} />
               <div className="at" style={{ left: `${atPct}%` }} />
@@ -106,12 +106,13 @@ export function Timeline({ data }: { data: TimelineData }) {
   );
 }
 
-function Row({ title, dates, inForce, hint, children }: { title: string; dates: string; inForce: boolean; hint: string; children: React.ReactNode }) {
+function Row({ title, dates, inForce, hint, review, children }: { title: string; dates: string; inForce: boolean; hint: string; review: boolean; children: React.ReactNode }) {
   return (
     <>
       <div className={`label ${inForce ? 'inforce' : ''}`} title={hint}>
         <div className="t">{title}</div>
         <div className="d">{dates}</div>
+        {review && <div className="review" title="O texto do aditivo não traz a data de efeito; ele foi considerado vigente desde o início do contrato.">Data de efeito não informada · revisão humana</div>}
       </div>
       <div className="track">{children}</div>
     </>

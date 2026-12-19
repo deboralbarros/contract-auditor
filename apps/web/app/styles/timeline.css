@@ -29,3 +29,4 @@
 
 .timeline .at-flag.end { transform: translateX(-100%); } .timeline .at-flag.end::after { left: auto; right: -1px; transform: none; }
 .timeline .at-flag.start { transform: none; } .timeline .at-flag.start::after { left: -1px; transform: none; }
+.timeline .label .review { display: inline-block; margin-top: 2px; padding: 1px 6px; border-radius: var(--r-1); background: var(--c-med-bg); border: 1px solid var(--c-med-line); color: var(--c-med); font-size: 11px; font-weight: 600; line-height: 1.35; }
