@@ -56,7 +56,7 @@ export class ExceptionsService {
   }
 
   async detail(user: AuthUser, id: string): Promise<ExceptionDetailDto> {
-    const row = await this.scopedOrNotFound(user, id);
+    const row = await this.getScoped(user, id);
     const [documents, lines, measurement, consumed, contract, decision] = await Promise.all([
       this.db.legalDocument.findMany({ where: { contractCode: row.contractCode }, select: { id: true, type: true, fileName: true, uploadedAt: true, clauses: true } }),
       this.db.invoiceEntry.findMany({ where: { lineId: { in: row.lineIds } }, orderBy: { lineId: 'asc' } }),
@@ -96,7 +96,7 @@ export class ExceptionsService {
     const action = dto.outcome === 'APPROVED' ? 'approve' : 'reject';
     const ability = this.abilities.build(user);
     if (!ability.can(action, 'Exception')) throw new ForbiddenException('Seu papel não permite esta operação');
-    await this.scopedOrNotFound(user, id);
+    await this.getScoped(user, id);
 
     const { decision, version } = await this.decisions.decide(
       id,
@@ -112,7 +112,7 @@ export class ExceptionsService {
   }
 
   /** Scoped by the query itself. The CASL object check is a second, independent line of defence. */
-  private async scopedOrNotFound(user: AuthUser, id: string): Promise<ExceptionRow> {
+  async getScoped(user: AuthUser, id: string): Promise<ExceptionRow> {
     const row = await this.db.auditException.findFirst({ where: { id, ...tenantWhere(user) } });
     if (!row || !this.abilities.build(user).can('read', subject('Exception', row) as never)) throw new NotFoundException('Exceção não encontrada');
     return row;

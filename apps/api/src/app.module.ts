@@ -8,12 +8,14 @@ import { AiModule } from './modules/ai/ai.module';
 import { ContractsController } from './modules/contracts/contracts.controller';
 import { ContractsService } from './modules/contracts/contracts.service';
 import { DecisionService } from './modules/decisions/decision.service';
+import { DraftsController } from './modules/drafts/drafts.controller';
+import { DraftsService } from './modules/drafts/drafts.service';
 import { ExceptionsController } from './modules/exceptions/exceptions.controller';
 import { ExceptionsService } from './modules/exceptions/exceptions.service';
 
 @Module({
   imports: [DatabaseModule, AuthModule, AiModule],
-  controllers: [HealthController, ExceptionsController, ContractsController],
-  providers: [ExceptionsService, ContractsService, DecisionService, { provide: APP_FILTER, useClass: DomainExceptionFilter }],
+  controllers: [HealthController, ExceptionsController, DraftsController, ContractsController],
+  providers: [ExceptionsService, ContractsService, DecisionService, DraftsService, { provide: APP_FILTER, useClass: DomainExceptionFilter }],
 })
 export class AppModule {}
