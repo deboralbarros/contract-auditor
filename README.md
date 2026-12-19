@@ -66,3 +66,14 @@ GEMINI_MODEL=gemini-3.5-flash-lite   # ajuste se o modelo mudar
 - Se a IA falhar (ou `real` sem chave), a minuta cai num modelo determinístico marcado **"Gerado sem IA"**, e os dados financeiros seguem normais.
 - A minuta só vale depois da aprovação de um gestor (`POST /exceptions/:id/draft/approve`); a aprovação apenas registra.
 - Em `NODE_ENV=production` defina um `JWT_SECRET` real: a API não sobe sem ele.
+
+## Cockpit (web)
+
+```
+docker compose up -d db
+npm run db:migrate --workspace apps/api && npm run api -- ingest   # uma vez
+npm run start:dev --workspace apps/api                               # API em :3001
+npm run dev --workspace apps/web                                     # cockpit em :3210
+```
+
+Abra http://localhost:3210 e entre com um usuário de teste (senha `senha123`). O navegador só fala com o Next; o JWT fica em cookie httpOnly e o proxy `/api/bff/*` injeta o Bearer, inclusive no SSE da minuta. Para ver o fallback, suba a API com `GEMINI_MOCK_FAILURE=error`.

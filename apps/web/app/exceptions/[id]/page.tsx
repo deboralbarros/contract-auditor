@@ -1,0 +1,110 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { DecisionBar } from '@/components/DecisionBar';
+import { DraftPanel } from '@/components/DraftPanel';
+import { Timeline, type TimelineData } from '@/components/Timeline';
+import { ApiError, api, getMe } from '@/lib/api';
+import { REASONS, SEVERITY, STATUS, dateBR, money } from '@/lib/format';
+
+type Detail = {
+  id: string; contractCode: string; regional: string; category: string; ruleCode: string; severity: string; status: string; title: string; summary: string; impactCents: number; version: number;
+  calcMemory: { label: string; value: string }[];
+  clause: { documentType: string; fileName: string; ref: string; title: string; text: string } | null;
+  financials: {
+    ceilingCents: number; consumedCents: number; balanceCents: number;
+    lines: { lineId: number; docNo: string; type: string; issueDate: string; qty: number; unitCents: number; signedCents: number }[];
+    measurement: { boletimId: number; itemCode: string; executionDate: string } | null;
+  };
+  decision: { outcome: string; reasonCode: string | null; comment: string | null; contestedRule: string | null; decidedBy: string; decidedAt: string } | null;
+};
+
+export default async function Workspace({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const me = await getMe();
+  const ex = await api<Detail>(`/exceptions/${id}`).catch((e) => {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e;
+  });
+
+  // Competence date = execution date of the audited measurement. The timeline can fail without taking the page down.
+  const at = ex.financials.measurement?.executionDate;
+  const timeline = await api<TimelineData>(`/contracts/${ex.contractCode}/timeline${at ? `?at=${at}` : ''}`).catch(() => null);
+
+  const open = ex.status === 'OPEN';
+  const isManager = me.role === 'REGIONAL_MANAGER';
+  const canReject = open && (isManager || me.role === 'REGIONAL_AUDITOR');
+
+  return (
+    <>
+      <p><Link href="/exceptions">← Fila de exceções</Link></p>
+      <div className="head">
+        <div>
+          <h1>{ex.title}</h1>
+          <div className="muted">{ex.summary}</div>
+          <div className="meta">
+            <span className={`badge ${ex.severity}`}>{SEVERITY[ex.severity]}</span>
+            <span className={`badge ${ex.status}`}>{STATUS[ex.status]}</span>
+            <span className="chip">{ex.contractCode}</span>
+            <span className="chip">{ex.category}</span>
+            <span className="chip">{ex.regional}</span>
+            <span className="chip">{ex.ruleCode}</span>
+            <strong>Impacto {money(ex.impactCents)}</strong>
+          </div>
+        </div>
+        {open && (canReject || isManager) && <DecisionBar exceptionId={ex.id} version={ex.version} ruleCode={ex.ruleCode} canApprove={isManager} canReject={canReject} />}
+      </div>
+
+      {ex.decision && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <strong>{ex.decision.outcome === 'APPROVED' ? 'Aprovada' : 'Rejeitada'}</strong> por {ex.decision.decidedBy} em {dateBR(ex.decision.decidedAt)}
+          {ex.decision.reasonCode && <> · motivo: {REASONS[ex.decision.reasonCode]}</>}
+          {ex.decision.contestedRule && <> · regra contestada: <code>{ex.decision.contestedRule}</code></>}
+          {ex.decision.comment && <div className="muted">“{ex.decision.comment}”</div>}
+        </div>
+      )}
+
+      {timeline ? <Timeline data={timeline} /> : <div className="notice">Não foi possível carregar a linha do tempo deste contrato agora.</div>}
+
+      <div className="cols">
+        <section className="panel" aria-label="Memória de cálculo">
+          <h2>Memória de cálculo</h2>
+          <dl className="memory">
+            {ex.calcMemory.map((s, i) => (
+              <div key={i} style={{ display: 'contents' }}><dt>{s.label}</dt><dd>{s.value}</dd></div>
+            ))}
+          </dl>
+          <h2 style={{ marginTop: 18 }}>Saldo do contrato</h2>
+          <dl className="memory">
+            <dt>Teto</dt><dd>{money(ex.financials.ceilingCents)}</dd>
+            <dt>Consumido</dt><dd>{money(ex.financials.consumedCents)}</dd>
+            <dt>Saldo</dt><dd style={{ color: ex.financials.balanceCents < 0 ? 'var(--high)' : undefined }}>{money(ex.financials.balanceCents)}</dd>
+          </dl>
+          {ex.financials.lines.length > 0 && (
+            <table className="lines">
+              <thead><tr><th>Doc.</th><th>Tipo</th><th>Emissão</th><th className="num">Valor</th></tr></thead>
+              <tbody>
+                {ex.financials.lines.map((l) => (
+                  <tr key={l.lineId}><td>{l.docNo}</td><td>{l.type}</td><td>{dateBR(l.issueDate)}</td><td className="num">{money(l.signedCents)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <section className="panel" aria-label="Cláusula contratual literal">
+          <h2>Cláusula literal</h2>
+          {ex.clause ? (
+            <>
+              <p className="muted">{ex.clause.ref}{ex.clause.title ? ` — ${ex.clause.title}` : ''}<br />{ex.clause.documentType} · {ex.clause.fileName}</p>
+              <blockquote className="clause">{ex.clause.text}</blockquote>
+            </>
+          ) : (
+            <p className="muted">Nenhuma cláusula localizada para esta regra.</p>
+          )}
+        </section>
+
+        <DraftPanel exceptionId={ex.id} canApprove={isManager && open} />
+      </div>
+    </>
+  );
+}
