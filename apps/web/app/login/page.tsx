@@ -2,31 +2,51 @@
 import { useActionState, useState } from 'react';
 import { login } from './actions';
 
+/** Abstract contract-timeline motif: horizontal bars and a dashed "competence" line. Decorative, carries no data. */
+function TimelineArt() {
+  return (
+    <svg className="auth-art" viewBox="0 0 480 180" role="presentation" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="#2a4066" strokeWidth="1">
+        {[80, 160, 240, 320, 400].map((x) => <line key={x} x1={x} y1="12" x2={x} y2="168" />)}
+      </g>
+      <rect x="40" y="26" width="400" height="16" rx="3" fill="#3b6fe0" />
+      <rect x="120" y="62" width="130" height="16" rx="3" fill="#2a4a8f" />
+      <rect x="170" y="98" width="210" height="16" rx="3" fill="#5b8def" />
+      <rect x="290" y="134" width="120" height="16" rx="3" fill="#1f3a6e" />
+      <line x1="300" y1="8" x2="300" y2="172" stroke="#e6edf8" strokeWidth="1.5" strokeDasharray="5 5" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const [state, action, pending] = useActionState(login, undefined);
   const [show, setShow] = useState(false);
   return (
     <div className="auth">
-      <aside className="auth-brand" aria-hidden="false">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">A</span>
-          <span>Cockpit de Auditoria</span>
-        </div>
-        <ul className="auth-points" aria-label="Destaques">
-          <li><span aria-hidden="true">1</span><div><strong>Vigência e preço pela data de execução</strong><p>Cada cálculo usa o estado do contrato na data em que o serviço foi executado.</p></div></li>
-          <li><span aria-hidden="true">2</span><div><strong>Isolamento por regional</strong><p>Cada usuário enxerga apenas os dados da sua regional.</p></div></li>
-          <li><span aria-hidden="true">3</span><div><strong>IA sempre com aprovação humana</strong><p>A IA redige a minuta; quem decide é uma pessoa.</p></div></li>
-        </ul>
-        <div className="auth-pitch">
+      <aside className="auth-brand">
+        <div className="auth-top">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">A</span>
+            <span>Cockpit de Auditoria</span>
+          </div>
           <h2>Auditoria contratual com números que se explicam</h2>
           <p>Cálculos determinísticos de vigência, preço e saldo, com a memória de cálculo e a cláusula literal ao lado. A IA apenas redige a minuta, sempre com aprovação humana.</p>
+          <TimelineArt />
         </div>
+        <ul className="auth-points" aria-label="Destaques">
+          <li>Vigência e preço pela data de execução</li>
+          <li>Isolamento por regional</li>
+          <li>IA sempre com aprovação humana</li>
+        </ul>
       </aside>
 
       <main className="auth-main">
-        <form action={action} className="auth-form card">
+        <div className="auth-mobile-brand brand">
+          <span className="brand-mark" aria-hidden="true">A</span>
+          <span>Cockpit de Auditoria</span>
+        </div>
+        <form action={action} className="auth-form">
           <h1>Entrar</h1>
-          <p className="muted">Acesse com o seu usuário institucional.</p>
 
           <div className="field">
             <label htmlFor="email">E-mail</label>
