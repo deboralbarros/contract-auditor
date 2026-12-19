@@ -1,0 +1,72 @@
+import { PrismaClient } from '../generated/source/client';
+import { Movement } from '../core/balance/balance';
+import { Measurement } from '../core/balance/reconciliation';
+import { dbDateToIso } from '../core/parsing/dates';
+import { toCents } from '../core/parsing/money';
+import { AuditInput } from '../core/rules/context';
+import { IsoDate } from '../core/types';
+
+/** Reads the source systems with the typed, read-only client and normalises them for the core. */
+export class SourceReader {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async listContractCodes(): Promise<string[]> {
+    const rows = await this.prisma.tb_contratos_mestre.findMany({ select: { cd_contrato: true }, orderBy: { cd_contrato: 'asc' } });
+    return rows.map((r) => r.cd_contrato);
+  }
+
+  async loadAuditInput(code: string, today: IsoDate): Promise<AuditInput> {
+    const [c, prices, bulletins, invoices] = await Promise.all([
+      this.prisma.tb_contratos_mestre.findUniqueOrThrow({ where: { cd_contrato: code } }),
+      this.prisma.tb_itens_lpu_origem.findMany({ where: { cd_contrato: code } }),
+      this.prisma.tb_medicoes_campo.findMany({ where: { cd_contrato: code } }),
+      this.prisma.tb_faturas_sap.findMany({ where: { cd_contrato: code } }),
+    ]);
+    return {
+      today,
+      contract: {
+        code: c.cd_contrato,
+        category: c.cd_categoria,
+        regional: c.cd_regional,
+        startText: c.dt_inicio_orig,
+        endText: c.dt_fim_orig,
+        extensionEndText: c.dt_prorrogacao_fim,
+        ceilingInitialCents: toCents(c.vl_teto_inicial),
+        addendum1Cents: c.vl_aditivo_1 == null ? null : toCents(c.vl_aditivo_1),
+        addendum2Cents: c.vl_aditivo_2 == null ? null : toCents(c.vl_aditivo_2),
+        legalNotes: c.ds_obs_juridica,
+      },
+      priceRows: prices.map((p) => ({
+        itemCode: p.cd_item_servico,
+        unitCents: toCents(p.vl_unitario),
+        startDate: dbDateToIso(p.dt_inicio_vigencia),
+        endDate: p.dt_fim_vigencia ? dbDateToIso(p.dt_fim_vigencia) : null,
+        addendumNo: p.nr_aditivo_origem,
+      })),
+      measurements: bulletins.map(
+        (b): Measurement => ({
+          boletimId: b.id_boletim,
+          contractCode: b.cd_contrato,
+          itemCode: b.cd_item_servico,
+          executionDate: dbDateToIso(b.dt_execucao_servico),
+          approvalDate: dbDateToIso(b.dt_aprovacao_campo),
+          qty: Number(b.qtd_medida.toFixed(2)),
+          slaPct: Number(b.pct_sla_atingido.toFixed(2)),
+        }),
+      ),
+      movements: invoices.map(
+        (i): Movement => ({
+          lineId: i.id_linha,
+          docNo: i.nr_doc_miro,
+          contractCode: i.cd_contrato,
+          boletimId: i.id_boletim_ref,
+          type: i.tp_movimento as 'FATURA' | 'ESTORNO',
+          issueDate: dbDateToIso(i.dt_emissao_nf),
+          qty: Number(i.qtd_faturada.toFixed(2)),
+          unitCents: toCents(i.vl_unitario_cobrado),
+          totalCents: toCents(i.vl_total_movimento),
+        }),
+      ),
+    };
+  }
+}
