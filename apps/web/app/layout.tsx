@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import './styles/legacy.css';
 import './styles/base.css';
 import './styles/login.css';
 import './styles/queue.css';
 import './styles/workspace.css';
 import './styles/timeline.css';
+import './styles/contract.css';
 
 export const metadata: Metadata = { title: 'Cockpit de Auditoria de Contratos' };
 

@@ -35,6 +35,7 @@ export function AskChat({ code }: { code: string }) {
   return (
     <section className="panel" aria-label="Perguntas sobre o contrato">
       <h2>Pergunte ao contrato</h2>
+      <div className="panel-body">
       <p className="muted">Respostas de IA baseadas apenas nas cláusulas recuperadas do GED. Não é parecer jurídico.</p>
       <div className="chat">
         {turns.map((t, i) => (
@@ -44,7 +45,7 @@ export function AskChat({ code }: { code: string }) {
             {t.error && <p role="alert" className="notice">{t.error}</p>}
             {t.answer && (
               <>
-                <p className="a">{t.answer} <span className="badge">IA</span></p>
+                <p className="a"><span className="badge ai">IA</span> {t.answer}</p>
                 {t.sources && t.sources.length > 0 ? (
                   <details>
                     <summary>{t.sources.length} cláusula(s) consultada(s)</summary>
@@ -60,10 +61,11 @@ export function AskChat({ code }: { code: string }) {
           </div>
         ))}
       </div>
-      <form onSubmit={submit} className="row">
+      <form onSubmit={submit} className="row ask-form">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex.: Houve suspensão da execução em 2025?" maxLength={500} aria-label="Pergunta" style={{ flex: 1 }} />
         <button className="primary" disabled={busy || q.trim().length < 3}>{busy ? 'Consultando…' : 'Perguntar'}</button>
       </form>
+      </div>
     </section>
   );
 }

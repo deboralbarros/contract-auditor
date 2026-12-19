@@ -1,0 +1,18 @@
+/* Contract page: summary card, competence picker, timeline, Q&A. */
+.contract-head h1 { font-size: 24px; }
+.contract-at { display: flex; gap: var(--s-3); align-items: end; flex-wrap: wrap; margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--c-line); }
+.contract-at label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--c-muted); font-weight: 700; display: block; margin-bottom: var(--s-1); }
+.contract-at input { width: 180px; }
+.contract-head { margin-bottom: var(--s-4); }
+.contract-ask { margin-top: var(--s-4); }
+
+.chat { display: grid; gap: var(--s-4); margin: var(--s-4) 0; }
+.turn { display: grid; gap: var(--s-2); }
+.turn .q { margin: 0; padding: var(--s-2) var(--s-3); background: var(--c-neutral-bg); border-radius: var(--r-2); font-weight: 600; width: fit-content; max-width: 100%; }
+.turn .a { margin: 0; padding: var(--s-3) var(--s-4); background: var(--c-surface); border: 1px solid var(--c-line); border-left: 4px solid var(--c-action); border-radius: var(--r-2); white-space: pre-wrap; line-height: 1.6; }
+.turn .a .badge { margin-right: var(--s-2); vertical-align: 1px; }
+.turn details { border: 1px solid var(--c-line); border-radius: var(--r-2); padding: var(--s-2) var(--s-3); background: var(--c-surface-2); }
+.turn details summary { cursor: pointer; color: var(--c-action); font-weight: 600; font-size: 13px; }
+.turn details blockquote.clause { margin-top: var(--s-2); }
+.ask-form { align-items: stretch; flex-wrap: nowrap; } .ask-form input { flex: 1; }
+@media (max-width: 760px) { .ask-form { flex-wrap: wrap; } .contract-at input { width: 100%; } }

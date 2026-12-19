@@ -19,17 +19,18 @@ export default async function ContractPage({ params, searchParams }: { params: P
   const c = data.contract;
   return (
     <Shell>
-      <p><Link href="/exceptions">← Fila de exceções</Link> · <Link href={`/exceptions?contractCode=${c.code}`}>Exceções deste contrato</Link></p>
-      <h1>{c.code}</h1>
-      <p className="muted">{categoryLabel(c.category)} · {c.regional} · vigência {dateBR(c.startDate)} a {dateBR(c.effectiveEnd)} · teto inicial {money(c.ceilingCents)} · aditivos {money(c.addendaCents)}</p>
-      <form method="get" className="row" style={{ marginBottom: 12 }}>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>Competência
-          <input type="date" name="at" defaultValue={data.at} style={{ width: 170 }} />
-        </label>
-        <button className="secondary">Ver estado nesta data</button>
-      </form>
+      <div className="crumbs"><Link href="/exceptions">← Fila de exceções</Link> · <Link href={`/exceptions?contractCode=${c.code}`}>Exceções deste contrato</Link></div>
+      <header className="card contract-head">
+        <h1>{c.code}</h1>
+        <p className="muted">{categoryLabel(c.category)} · {c.regional} · vigência {dateBR(c.startDate)} a {dateBR(c.effectiveEnd)} · teto inicial {money(c.ceilingCents)} · aditivos {money(c.addendaCents)}</p>
+        <form method="get" className="contract-at">
+          <label htmlFor="at">Competência</label>
+          <input id="at" type="date" name="at" defaultValue={data.at} />
+          <button className="secondary">Ver estado nesta data</button>
+        </form>
+      </header>
       <Timeline data={data} />
-      <div style={{ marginTop: 16 }}><AskChat code={c.code} /></div>
+      <div className="contract-ask"><AskChat code={c.code} /></div>
     </Shell>
   );
 }
