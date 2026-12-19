@@ -1,0 +1,3 @@
+-- The application can only READ the source systems.
+GRANT SELECT ON ALL TABLES IN SCHEMA src TO app;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA src FROM app;
