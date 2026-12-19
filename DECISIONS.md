@@ -11,6 +11,8 @@ Escolhidas por mim, isoladas em `core/rules` e trocáveis sem mexer no motor.
 | Premissa | Valor | Onde |
 |---|---|---|
 | Deflator de SLA (meta 98%) | ≥ 96%: 3%; ≥ 93%: 7%; abaixo: 12% | pack `LIMPEZA` |
+| Deflator de SLA de TI (meta 98%) | ≥ 96%: 2%; ≥ 93%: 5%; abaixo: 10% | pack `TI_SERVICOS` |
+| Tolerância de preço de TI | até R$ 0,01 por unidade não gera exceção (nas demais categorias, nenhuma) | pack `TI_SERVICOS`, lida pela regra geral de preço |
 | Limite de aditivos | 25% do teto inicial | pack `ENGENHARIA` |
 | Fatura sem boletim | tolerância de 30 dias após a emissão | regra geral |
 | Fatura sem `id_boletim_ref` | liga por contrato, mesma quantidade, execução ≤ emissão; um boletim por fatura | `core/balance` |
@@ -46,4 +48,4 @@ Duas barreiras: lock otimista (`UPDATE … WHERE status='OPEN' AND version=?`, q
 ## 8. Stack e o que ficou de fora
 - **TypeScript 5.9, NestJS 11, Prisma 7.10:** o TS 6 deixou de incluir `@types/node`; o Nest 12 é ESM puro e o Jest 30 não o carrega; o `latest` do Prisma é um RC 8.x.
 - **SSE via proxy do Next:** o `EventSource` não envia `Authorization`; o JWT fica em cookie httpOnly e o proxy injeta o Bearer, repassando o corpo sem buffer (validado cedo).
-- **Fora da v1:** razão persistido, endpoint de ingestão (é CLI, rodada pelo `init` do compose), gerador de contratos extras, Redis e um terceiro pack de categoria (`TI_SERVICOS` roda só as regras gerais). No front, só o fluxo crítico tem teste (Playwright, banco clonado).
+- **Fora da v1:** razão persistido, endpoint de ingestão (é CLI, rodada pelo `init` do compose), gerador de contratos extras, Redis e packs para outras categorias (as três do seed têm pack próprio). No front, só o fluxo crítico tem teste (Playwright, banco clonado).

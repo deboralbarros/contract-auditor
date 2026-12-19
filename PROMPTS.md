@@ -67,3 +67,10 @@ O Docker foi validado em modo mock; o modo real foi validado fora do container. 
 - **Resultado:** `core/parsing/addendum-dates.ts` (frases fixas, data estrita, conflito ou data inválida não presumem nada), teto por data no saldo, evento da linha do tempo com `STATED_IN_TEXT` ou `ASSUMED_FROM_START` e selo "revisão humana" no front.
 - **Achado importante:** o aditivo do `CT-2024-0101` traz a data (01/09/2025), mas é um reajuste de **preço**, não um aditivo de valor; ele já gerava a versão de preço correta. Por isso o teste do 0101 verifica a leitura da data no texto real, e o efeito sobre o saldo é provado com dados sintéticos. Os aditivos de valor do seed (0106 e 0107) não trazem data.
 - **Não verificado:** textos reais fora do seed; novas redações de data só serão reconhecidas se alguém acrescentar a frase.
+
+## Pack TI_SERVICOS
+
+- **Pedido:** terceiro pack de categoria no mesmo padrão de LIMPEZA e ENGENHARIA, sem tocar no motor nem no seed: SLA de TI com deflator próprio (≥96%: 2%, ≥93%: 5%, abaixo: 10%) e tolerância de R$ 0,01 por unidade no preço. Ambas são premissas.
+- **Decisão:** a regra de SLA foi movida para um arquivo compartilhado (`packs/sla-deflator.rule.ts`) e a tabela de deflatores é configuração do pack; a tolerância é uma chave de configuração (`priceToleranceCentsPerUnit`, padrão 0) lida pela regra geral de preço, então só TI a relaxa.
+- **Ajuste em teste existente:** um teste de extensibilidade usava `TI_SERVICOS` como "categoria sem pack"; passou a usar uma categoria inexistente, mantendo a intenção. É a única asserção antiga alterada, porque deixou de ser verdadeira por definição.
+- **Verificação:** testes sintéticos por faixa (inclusive nas bordas), tolerância de 1 e 2 centavos e categorias que não podem ser afetadas; o teste do seed confirma que os achados não mudaram.
