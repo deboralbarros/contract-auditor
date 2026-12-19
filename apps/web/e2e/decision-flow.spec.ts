@@ -1,0 +1,105 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+const login = async (page: Page, email: string) => {
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill('senha123');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/exceptions$/);
+};
+
+const session = async (browser: Browser, email: string) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await login(page, email);
+  return page;
+};
+
+/** Opens the (only) exception of a contract from the queue, the way a user would. */
+const openFromQueue = async (page: Page, contractCode: string) => {
+  await page.goto(`/exceptions?contractCode=${contractCode}`);
+  await page.locator('tbody tr').first().getByRole('link').click();
+  await expect(page.getByRole('region', { name: 'Linha do tempo contratual' })).toBeVisible();
+};
+
+test.describe('decision flow', () => {
+  test('auditor rejects with a structured reason; the manager approves; repeating gives a conflict', async ({ browser }) => {
+    // ---- Auditor: reject with a structured reason ---------------------------------------------------------
+    const auditor = await session(browser, 'auditor.sul@auditor.local');
+    await openFromQueue(auditor, 'CT-2024-0101');
+
+    await expect(auditor.getByRole('region', { name: 'Memória de cálculo' })).toBeVisible();
+    await expect(auditor.getByRole('region', { name: 'Cláusula contratual literal' })).toBeVisible();
+    await expect(auditor.getByRole('button', { name: 'Aprovar exceção' })).toHaveCount(0); // auditors do not approve
+    await auditor.getByRole('button', { name: /Rejeitar/ }).click();
+
+    const dialog = auditor.getByRole('dialog', { name: 'Rejeitar exceção' });
+    await dialog.getByLabel('Motivo').selectOption('OTHER');
+    await dialog.getByLabel(/Comentário/).fill('curto'); // < 10 chars: not allowed with OTHER
+    await expect(dialog.getByRole('button', { name: 'Confirmar rejeição' })).toBeDisabled();
+    await dialog.getByLabel(/Comentário/).fill('Preço renegociado por e-mail em 12/2025.');
+    await dialog.getByRole('button', { name: 'Confirmar rejeição' }).click();
+
+    await expect(auditor.getByText('Rejeitada', { exact: false }).first()).toBeVisible();
+    await expect(auditor.getByText('motivo: Outro (explicar)')).toBeVisible();
+    await expect(auditor.getByRole('button', { name: /Rejeitar/ })).toHaveCount(0); // decided: no more actions
+
+    // ---- Two people open the same OPEN exception; the manager decides first ------------------------------------
+    const manager = await session(browser, 'gestor.sul@auditor.local');
+    await openFromQueue(manager, 'CT-2024-0107');
+    const stale = await session(browser, 'gestor.sul@auditor.local');
+    await openFromQueue(stale, 'CT-2024-0107'); // loaded while still OPEN, will become stale
+
+    await manager.getByRole('button', { name: 'Aprovar exceção' }).click();
+    await expect(manager.getByText('Aprovada por Gestor Sul')).toBeVisible();
+
+    // ---- The stale page tries to decide again: optimistic lock / unique decision answer 409 ---------------------
+    await stale.getByRole('button', { name: 'Aprovar exceção' }).click();
+    await expect(stale.getByText('Esta exceção já foi decidida ou mudou')).toBeVisible();
+
+    // The same conflict straight at the BFF, as a script would see it.
+    const id = new URL(stale.url()).pathname.split('/').pop();
+    const again = await stale.request.post(`/api/bff/exceptions/${id}/decision`, { data: { outcome: 'APPROVED', expectedVersion: 0 } });
+    expect(again.status()).toBe(409);
+
+    // The decided exception shows up as approved in the queue.
+    await manager.goto('/exceptions?contractCode=CT-2024-0107');
+    await expect(manager.locator('tbody tr').first()).toContainText('Aprovada');
+  });
+
+  test('a corporate auditor can read but sees no decision actions; another regional sees nothing of SUL', async ({ browser }) => {
+    const corporate = await session(browser, 'corporativo@auditor.local');
+    await openFromQueue(corporate, 'CT-2025-0108');
+    await expect(corporate.getByRole('button', { name: /Aprovar exceção|Rejeitar/ })).toHaveCount(0);
+
+    const ne = await session(browser, 'auditor.nordeste@auditor.local');
+    await ne.goto('/exceptions');
+    await expect(ne.locator('tbody')).not.toContainText('CT-2024-0101');
+    const id = new URL(corporate.url()).pathname.split('/').pop();
+    const res = await ne.goto(`/exceptions/${id}`);
+    expect(res?.status()).toBe(404);
+  });
+
+  test('the draft streams in its own column and the page still works when the stream is cut', async ({ browser }) => {
+    const page = await session(browser, 'gestor.sul@auditor.local');
+    await page.route('**/api/bff/exceptions/*/draft/stream', (route) => route.abort());
+    await openFromQueue(page, 'CT-2025-0108');
+    await expect(page.getByText('Não foi possível carregar a minuta agora')).toBeVisible();
+    // financial columns are unaffected
+    await expect(page.getByRole('region', { name: 'Memória de cálculo' })).toContainText('Teto');
+    await page.unroute('**/api/bff/exceptions/*/draft/stream');
+    await page.getByRole('button', { name: 'Tentar de novo' }).click();
+    await expect(page.getByRole('button', { name: /Aprovar minuta/ })).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('contract page: timeline and Q&A with grounded sources', async ({ browser }) => {
+    const page = await session(browser, 'auditor.sul@auditor.local');
+    await page.goto('/contracts/CT-2024-0102?at=2025-06-10');
+    await expect(page.getByRole('region', { name: 'Linha do tempo contratual' })).toContainText('Suspenso');
+    await page.getByRole('textbox', { name: 'Pergunta' }).fill('Houve suspensão da execução?');
+    await page.getByRole('button', { name: 'Perguntar' }).click();
+    await expect(page.locator('.turn .a')).toBeVisible({ timeout: 15_000 });
+    await page.getByText(/cláusula\(s\) consultada\(s\)/).click();
+    await expect(page.locator('blockquote.clause').first()).toContainText(/DA SUSPENSÃO/);
+  });
+});

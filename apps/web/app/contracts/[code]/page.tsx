@@ -1,0 +1,35 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { AskChat } from '@/components/AskChat';
+import { Timeline, type TimelineData } from '@/components/Timeline';
+import { ApiError, api } from '@/lib/api';
+import { dateBR, money } from '@/lib/format';
+import { Shell } from '@/components/Shell';
+
+type ContractTimeline = TimelineData & { contract: { code: string; category: string; regional: string; startDate: string; effectiveEnd: string; ceilingCents: number; addendaCents: number } };
+
+export default async function ContractPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ at?: string }> }) {
+  const { code } = await params;
+  const { at } = await searchParams;
+  const valid = at && /^\d{4}-\d{2}-\d{2}$/.test(at) ? at : undefined;
+  const data = await api<ContractTimeline>(`/contracts/${encodeURIComponent(code)}/timeline${valid ? `?at=${valid}` : ''}`).catch((e) => {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e;
+  });
+  const c = data.contract;
+  return (
+    <Shell>
+      <p><Link href="/exceptions">← Fila de exceções</Link> · <Link href={`/exceptions?contractCode=${c.code}`}>Exceções deste contrato</Link></p>
+      <h1>{c.code}</h1>
+      <p className="muted">{c.category} · {c.regional} · vigência {dateBR(c.startDate)} a {dateBR(c.effectiveEnd)} · teto inicial {money(c.ceilingCents)} · aditivos {money(c.addendaCents)}</p>
+      <form method="get" className="row" style={{ marginBottom: 12 }}>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>Competência
+          <input type="date" name="at" defaultValue={data.at} style={{ width: 170 }} />
+        </label>
+        <button className="secondary">Ver estado nesta data</button>
+      </form>
+      <Timeline data={data} />
+      <div style={{ marginTop: 16 }}><AskChat code={c.code} /></div>
+    </Shell>
+  );
+}

@@ -51,3 +51,4 @@ textarea.draft-edit { min-height: 280px; font-family: inherit; }
 .timeline .at { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed #f79009; pointer-events: none; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; } .chip { background: #eef0f4; border-radius: 6px; padding: 3px 8px; font-size: 12px; }
 .modal-bg { position: fixed; inset: 0; background: #10182866; display: grid; place-items: center; z-index: 10; } .modal { width: 480px; max-width: 94vw; display: grid; gap: 12px; }
+.chat { display: grid; gap: 14px; margin: 12px 0; } .turn .q { font-weight: 700; margin: 0 0 4px; } .turn .a { margin: 0 0 6px; white-space: pre-wrap; } details summary { cursor: pointer; color: var(--accent); margin: 6px 0; }

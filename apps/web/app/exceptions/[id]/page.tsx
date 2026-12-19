@@ -44,7 +44,7 @@ export default async function Workspace({ params }: { params: Promise<{ id: stri
           <div className="meta">
             <span className={`badge ${ex.severity}`}>{SEVERITY[ex.severity]}</span>
             <span className={`badge ${ex.status}`}>{STATUS[ex.status]}</span>
-            <span className="chip">{ex.contractCode}</span>
+            <Link className="chip" href={`/contracts/${ex.contractCode}`}>{ex.contractCode} ↗</Link>
             <span className="chip">{ex.category}</span>
             <span className="chip">{ex.regional}</span>
             <span className="chip">{ex.ruleCode}</span>
