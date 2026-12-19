@@ -6,6 +6,14 @@ import { toCents } from '../core/parsing/money';
 import { AuditInput } from '../core/rules/context';
 import { IsoDate } from '../core/types';
 
+export interface SourceDocument {
+  id: number;
+  type: string;
+  fileName: string;
+  uploadedAt: IsoDate;
+  content: string;
+}
+
 /** Reads the source systems with the typed, read-only client and normalises them for the core. */
 export class SourceReader {
   constructor(private readonly prisma: PrismaClient) {}
@@ -13,6 +21,11 @@ export class SourceReader {
   async listContractCodes(): Promise<string[]> {
     const rows = await this.prisma.tb_contratos_mestre.findMany({ select: { cd_contrato: true }, orderBy: { cd_contrato: 'asc' } });
     return rows.map((r) => r.cd_contrato);
+  }
+
+  async loadDocuments(code: string): Promise<SourceDocument[]> {
+    const rows = await this.prisma.tb_anexos_ged.findMany({ where: { cd_contrato: code }, orderBy: { id_anexo: 'asc' } });
+    return rows.map((d) => ({ id: d.id_anexo, type: d.tp_documento, fileName: d.nm_arquivo, uploadedAt: dbDateToIso(d.dt_upload), content: d.conteudo_extraido_txt }));
   }
 
   async loadAuditInput(code: string, today: IsoDate): Promise<AuditInput> {
