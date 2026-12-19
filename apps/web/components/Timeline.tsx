@@ -1,4 +1,4 @@
-import { EVENT_TYPE, dateBR, money } from '@/lib/format';
+import { dateBR, money } from '@/lib/format';
 
 export type TimelineEvent = { type: string; title: string; description: string; effectiveFrom: string; effectiveTo: string | null; amountCents: number | null; inForce: boolean };
 export type TimelineData = {
@@ -42,7 +42,7 @@ export function Timeline({ data }: { data: TimelineData }) {
           const left = pct(from);
           const width = Math.max(pct(to) - left, 0.6);
           return (
-            <Row key={i} label={`${EVENT_TYPE[e.type] ?? e.type}: ${e.title}`} inForce={e.inForce} title={`${e.description}${e.amountCents != null ? ` · ${money(e.amountCents)}` : ''}`}>
+            <Row key={i} label={e.title} inForce={e.inForce} title={`${e.description}${e.amountCents != null ? ` · ${money(e.amountCents)}` : ''}`}>
               <div className={`bar ${e.type} ${e.inForce ? 'inforce' : ''}`} style={{ left: `${left}%`, width: `${width}%` }} title={`${dateBR(e.effectiveFrom)} → ${e.effectiveTo ? dateBR(e.effectiveTo) : 'sem fim'}`} />
               <div className="at" style={{ left: `${pct(ms(data.at))}%` }} />
             </Row>
