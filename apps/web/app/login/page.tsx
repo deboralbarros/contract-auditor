@@ -12,6 +12,11 @@ export default function LoginPage() {
           <span className="brand-mark" aria-hidden="true">A</span>
           <span>Cockpit de Auditoria</span>
         </div>
+        <ul className="auth-points" aria-label="Destaques">
+          <li><span aria-hidden="true">1</span><div><strong>Vigência e preço pela data de execução</strong><p>Cada cálculo usa o estado do contrato na data em que o serviço foi executado.</p></div></li>
+          <li><span aria-hidden="true">2</span><div><strong>Isolamento por regional</strong><p>Cada usuário enxerga apenas os dados da sua regional.</p></div></li>
+          <li><span aria-hidden="true">3</span><div><strong>IA sempre com aprovação humana</strong><p>A IA redige a minuta; quem decide é uma pessoa.</p></div></li>
+        </ul>
         <div className="auth-pitch">
           <h2>Auditoria contratual com números que se explicam</h2>
           <p>Cálculos determinísticos de vigência, preço e saldo, com a memória de cálculo e a cláusula literal ao lado. A IA apenas redige a minuta, sempre com aprovação humana.</p>
@@ -19,7 +24,7 @@ export default function LoginPage() {
       </aside>
 
       <main className="auth-main">
-        <form action={action} className="auth-form" noValidate={false}>
+        <form action={action} className="auth-form card">
           <h1>Entrar</h1>
           <p className="muted">Acesse com o seu usuário institucional.</p>
 
@@ -45,6 +50,7 @@ export default function LoginPage() {
             {pending ? 'Entrando…' : 'Entrar'}
           </button>
         </form>
+        <p className="auth-footer">Acesso restrito a usuários autorizados</p>
       </main>
     </div>
   );
