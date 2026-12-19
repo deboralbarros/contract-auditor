@@ -18,3 +18,8 @@ Ajustes decididos por mim sobre o plano proposto:
 **Prompt:** começar pelo seed (item 5 acima).
 **Resultado:** DDL das 5 tabelas em `src` (role `app` somente leitura, verificado) e seed com 12 contratos, cada um desenhado para um caso de borda, mais 18 anexos GED com cláusulas literais.
 **Ajuste manual:** a porta do Postgres do compose passou a ser `DB_PORT` (padrão 5440) porque 5432, 5433 e 5439 já estavam ocupadas na minha máquina.
+
+## 4. Validação antecipada do SSE pelo proxy do Next (ajuste 3)
+**Prompt:** validar cedo que o SSE chega em tempo real através do proxy do Next.
+**Resultado:** spike com endpoint `@Sse` no Nest e route handler no Next que repassa o `body` sem buffer. Medido com `curl -N` em `next dev` e em `next build && next start` com `Accept-Encoding: gzip`: os chunks chegam com 1s de intervalo, sem compressão nem buffering. O spike será removido quando o SSE real da minuta existir.
+**Ajustes manuais:** portas 3000 e 3100 já estavam ocupadas na minha máquina, então o web usa `WEB_PORT` (padrão 3210). O Next gerou um `AGENTS.md` sozinho, que removi.

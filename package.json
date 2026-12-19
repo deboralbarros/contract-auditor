@@ -1,0 +1,9 @@
+{
+  "name": "contract-auditor",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "api": "npm run -w apps/api",
+    "web": "npm run -w apps/web"
+  }
+}
