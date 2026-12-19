@@ -2,6 +2,12 @@ node_modules/
 dist/
 .next/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+credentials*.json
 *.log
 coverage/
 .DS_Store
