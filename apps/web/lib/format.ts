@@ -10,7 +10,7 @@ export const dateBR = (iso: string | null | undefined): string => {
   return `${d}/${m}/${y}`;
 };
 
-export const SEVERITY: Record<string, string> = { HIGH: 'Alta', MEDIUM: 'Média', LOW: 'Baixa' };
+export const SEVERITY: Record<string, string> = { CRITICAL: 'Crítica', HIGH: 'Alta', MEDIUM: 'Média', LOW: 'Baixa' };
 export const STATUS: Record<string, string> = { OPEN: 'Aberta', APPROVED: 'Aprovada', REJECTED: 'Rejeitada', SUPERSEDED: 'Superada' };
 export const ROLE: Record<string, string> = { REGIONAL_AUDITOR: 'Auditor regional', REGIONAL_MANAGER: 'Gestor regional', CORPORATE_AUDITOR: 'Auditor corporativo' };
 export const REASONS: Record<string, string> = {

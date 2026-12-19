@@ -12,6 +12,7 @@ tbody td { padding: 10px var(--s-3); border-bottom: 1px solid var(--c-line); ver
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: #f4f7fd; }
 tbody td:first-child { border-left: 3px solid transparent; white-space: nowrap; }
+tbody tr:has(.badge.CRITICAL) td:first-child { border-left-color: #7a1a12; }
 tbody tr:has(.badge.HIGH) td:first-child { border-left-color: var(--c-high); }
 tbody tr:has(.badge.MEDIUM) td:first-child { border-left-color: #d97706; }
 tbody tr:has(.badge.LOW) td:first-child { border-left-color: var(--c-low); }
