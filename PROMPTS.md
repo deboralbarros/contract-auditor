@@ -13,7 +13,7 @@ Resumo dos principais prompts dados à IA (Claude Code) e dos ajustes manuais fe
 | 5 | JWT, RBAC/ABAC com CASL; escopo regional **na própria query**; isolamento testado em todas as rotas (404 para outra regional, 403 para papel insuficiente). | `tenantWhere` em toda consulta, CASL como segunda barreira, 35 testes HTTP com banco real. |
 | 6 | Pipeline de IA: (1) falha do provedor nunca derruba os dados financeiros, com teste, e o fallback aparece como "Gerado sem IA"; (2) nenhuma chave real no repositório. | Gateway (timeouts, retry, circuit breaker), SSE que sempre termina em `done`, fallback determinístico, 8 modos de falha testados, teste de higiene de segredos. |
 | 7 | Swagger completo com teste de 401/403/404; depois cockpit: lista e workspace (linha do tempo, 3 colunas, minuta em streaming). | Teste que gera o OpenAPI e falha se uma rota ficar sem auth/erros/exemplos; cockpit com proxy BFF que injeta o Bearer e repassa o SSE sem buffer. |
-| 8 | Página do contrato (timeline + Q&A); Playwright do fluxo de decisão **sem sujar a demonstração**; Dockerfiles e compose que sobem tudo com a ingestão feita; revisão final dos documentos. | 4 testes Playwright em banco clonado; `docker compose up` (db → init → api → web); README e DECISIONS finais. |
+| 8 | Página do contrato (timeline + Q&A); Playwright do fluxo de decisão **sem sujar a demonstração**; Dockerfiles e compose que sobem tudo com a ingestão feita; revisão final dos documentos. | e2e com Playwright em banco clonado; `docker compose up` (db → init → api → web); README e DECISIONS finais. |
 | 9 | Polimento visual curto (lista, workspace, estados de erro e carregamento), justificativa do SQL de origem e este resumo. | Skeletons, tela de erro e de "não encontrado", ajustes de CSS; seção 3 do DECISIONS. |
 
 ## 2. Ajustes manuais meus
@@ -32,9 +32,9 @@ Resumo dos principais prompts dados à IA (Claude Code) e dos ajustes manuais fe
 
 - **Parser jurídico:** o teste com o texto do seed pegou um falso alerta de rescisão (frase que citava a data de corte sem repeti-la). Passou a avaliar o texto inteiro.
 - **`BALANCE_EXCEEDED`** reportava só o excesso do primeiro lançamento; passou a ser o excesso atual.
-- **Verificação por mutação:** desliguei de propósito o compare-and-swap (2 testes falharam), o `tenantWhere` (7 falharam) e o fallback da IA (19 falharam). Uma mutação inicial nem compilou ("0 testes") e foi refeita: teste que não compila não prova nada.
+- **Verificação por mutação:** desliguei de propósito o compare-and-swap (testes falharam), o `tenantWhere` (falharam) e o fallback da IA (falharam). Uma mutação inicial nem compilou (nenhum teste executado) e foi refeita: teste que não compila não prova nada.
 - **Cache de minuta** servia texto do mock em modo real; passou a considerar o modelo (achado em teste de fumaça).
-- **Testes herméticos:** meu `.env` com `GEMINI_MODE=real` quebrou 4 testes; o setup do Jest agora força o mock e zera a chave.
+- **Testes herméticos:** meu `.env` com `GEMINI_MODE=real` quebrou testes; o setup do Jest agora força o mock e zera a chave.
 - **Subir do zero no Docker** pegou dois bugs que nenhum teste pegava: `JWT_SECRET=change-me` no `.env.example` barrado pela trava de produção, e `AUDIT_TODAY` vazio virando data vazia no CLI (13 achados em vez de 14).
 - **Diagnóstico por evidência:** com a chave real, o 404 só foi entendido depois de listar os modelos e chamar o endpoint direto; o log passou a registrar o motivo seguro da falha.
 - **Sessão de um banco recriado:** ao rejeitar uma exceção no meu Docker apareceu "Internal server error". O log mostrou violação de chave estrangeira (`Decision_decidedById_fkey`): o JWT de 8 h era de um usuário que deixou de existir quando o banco foi recriado, e a API confiava no token. O guard agora lê o usuário no banco a cada requisição (401 se não existe; papel e regional vêm do banco, então mudança de papel vale na hora). 5 testes novos, que falham com o guard antigo, mais um do Playwright e um unitário de "nega por padrão". O front manda para o login em qualquer 401.

@@ -81,10 +81,17 @@ Tipos das tabelas de origem: após mudar o DDL, `npm run api -- db:pull`.
 
 | Comando | O que cobre | Requisitos |
 |---|---|---|
-| `npm run api -- test` | 269 testes: regras e parsing (puros), ingestão, concorrência, isolamento HTTP de **todas** as rotas, resiliência da IA, contrato OpenAPI, higiene de segredos | banco no ar + migrações |
-| `npm run test:e2e` | Playwright: login, abrir exceção, rejeitar com motivo, aprovar como gestor, 409 ao repetir, Q&A | banco no ar, Google Chrome instalado |
+| `npm run api -- test` (o `npm test` de `apps/api`) | suíte de unidade (regras e parsing puros), HTTP com banco real (isolamento de **todas** as rotas), ingestão, concorrência, resiliência da IA, contrato OpenAPI e higiene de segredos | banco no ar + migrações |
+| `npm run test:e2e` | e2e com Playwright: login, abrir exceção, rejeitar com motivo, aprovar como gestor, 409 ao repetir, Q&A, componente Select | banco no ar, Google Chrome instalado |
 
 O Playwright **não toca nos dados de demonstração**: clona o banco para `auditor_e2e`, sobe uma API (:3101) e um web (:3211) próprios apontando para o clone e o apaga ao fim. Os testes de API são herméticos: o setup do Jest força `GEMINI_MODE=mock` e zera a chave, qualquer que seja o seu `.env`.
+
+## Limites do que foi verificado
+
+- **Docker:** a stack (`db` → `init` → `api` → `web`) foi validada do zero em **modo mock** (`GEMINI_MODE=mock`). O modo real não foi validado dentro do contêiner.
+- **Gemini:** o adaptador foi exercitado contra a API real com o modelo `gemini-3.5-flash-lite` (minuta em streaming e Q&A), fora do Docker e com chave só no `.env` local. Os testes automatizados usam sempre o mock.
+- **Playwright:** exige o **Google Chrome instalado** (`channel: 'chrome'` em `apps/web/playwright.config.ts`). Para usar outro navegador, rode `npx playwright install chromium` e troque `channel` por `undefined` na configuração (ou defina `PW_CHANNEL` com outro canal, como `msedge`).
+- **Interface:** não há testes de componente isolados; a interface é coberta pelo e2e. A largura estreita foi conferida só de forma visual.
 
 ## IA (Gemini)
 
