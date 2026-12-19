@@ -42,7 +42,8 @@ test.describe('decision flow', () => {
     await auditor.getByRole('button', { name: /Rejeitar/ }).click();
 
     const dialog = auditor.getByRole('dialog', { name: 'Rejeitar exceção' });
-    await dialog.getByLabel('Motivo').selectOption('OTHER');
+    await dialog.getByRole('combobox', { name: 'Motivo' }).click();
+    await dialog.getByRole('option', { name: 'Outro (explicar)' }).click();
     await dialog.getByLabel(/Comentário/).fill('curto'); // < 10 chars: not allowed with OTHER
     await expect(dialog.getByRole('button', { name: 'Confirmar rejeição' })).toBeDisabled();
     await dialog.getByLabel(/Comentário/).fill('Preço renegociado por e-mail em 12/2025.');
@@ -125,5 +126,50 @@ test.describe('decision flow', () => {
     await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
     const res = await page.request.post('/api/bff/exceptions/00000000-0000-4000-8000-000000000000/decision', { data: { outcome: 'APPROVED' } });
     expect(res.status()).toBe(401);
+  });
+});
+
+test.describe('Select component', () => {
+  test('opens, picks with the mouse and with the keyboard, and Esc closes', async ({ page }) => {
+    await login(page, 'gestor.sul@auditor.local');
+    const severity = page.getByRole('combobox', { name: 'Severidade' });
+    await expect(severity).toHaveText('Todas');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+
+    // mouse
+    await severity.click();
+    await expect(severity).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('option', { name: 'Alta' }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(severity).toHaveText('Alta');
+
+    // keyboard: open, move, choose; the choice reaches the form on submit
+    await severity.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.press('ArrowDown'); // from the selected "Alta" to the next option
+    await page.keyboard.press('Enter');
+    await expect(severity).toHaveText('Média');
+    await severity.press('End'); // closed: End does nothing; Enter reopens
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+
+    // typing a letter jumps to a matching option; Esc closes without changing the value
+    await page.keyboard.press('Space');
+    await page.keyboard.press('End');
+    await page.keyboard.press('t'); // jumps to "Todas"
+    await expect(page.getByRole('option', { name: 'Todas' })).toHaveClass(/active/);
+    const before = await severity.innerText();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(severity).toHaveText(before);
+
+    // click outside closes
+    await severity.click();
+    await page.getByRole('heading', { name: 'Fila de exceções' }).click();
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+
+    // the chosen filter is submitted with the form
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page).toHaveURL(/severity=MEDIUM/);
   });
 });

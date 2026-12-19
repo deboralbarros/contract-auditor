@@ -52,3 +52,11 @@ O Docker foi validado em modo mock; o modo real foi validado fora do container. 
 - **Dependências:** nenhuma nova. Fonte do sistema e símbolos Unicode, sem biblioteca de ícones.
 - **Ajuste manual necessário:** um único seletor do Playwright (`getByLabel('Senha', { exact: true })`), porque o botão "Mostrar senha" também casava com "Senha". Nenhuma asserção foi alterada.
 - **Não verificado:** largura estreita real (a janela do navegador de automação não encolheu); apenas as regras `@media` foram escritas e revisadas.
+
+## Componente Select próprio
+
+- **Pedido:** trocar os `<select>` nativos por um Select estilizado, só apresentação, acessível por teclado.
+- **Decisão:** implementado à mão em `components/Select.tsx` (padrão ARIA combobox + listbox, `aria-activedescendant`, busca por letra, abre para cima quando falta espaço). Nenhuma biblioteca nova, por isso não há justificativa de dependência.
+- **Campo em formulário GET:** o filtro da fila continua sendo um `<form method="get">`; o Select envia o valor por um `<input type="hidden">`.
+- **Ajuste nos testes:** `selectOption` virou clique no combobox e depois na opção; mais um teste novo do Select (mouse, teclado, Esc, clique fora, envio do filtro).
+- **Fora do escopo:** o seletor de competência é um `<input type="date">`, não um select, e foi mantido.

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './styles/base.css';
 import './styles/login.css';
 import './styles/queue.css';
+import './styles/select.css';
 import './styles/workspace.css';
 import './styles/timeline.css';
 import './styles/contract.css';

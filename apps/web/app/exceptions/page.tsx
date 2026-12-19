@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { api } from '@/lib/api';
+import { Select } from '@/components/Select';
 import { CATEGORY, RULE, SEVERITY, STATUS, categoryLabel, dateBR, money } from '@/lib/format';
 
 type Item = { id: string; contractCode: string; regional: string; category: string; ruleCode: string; severity: string; status: string; title: string; summary: string; impactCents: number; detectedAt: string };
@@ -29,30 +30,10 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
       </div>
 
       <form className="filters card" method="get" aria-label="Filtros da fila">
-        <label>Status
-          <select name="status" defaultValue={sp.status ?? ''}>
-            <option value="">Todos</option>
-            {Object.entries(STATUS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        <label>Severidade
-          <select name="severity" defaultValue={sp.severity ?? ''}>
-            <option value="">Todas</option>
-            {Object.entries(SEVERITY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        <label>Categoria
-          <select name="category" defaultValue={sp.category ?? ''}>
-            <option value="">Todas</option>
-            {Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        <label>Regra
-          <select name="ruleCode" defaultValue={sp.ruleCode ?? ''}>
-            <option value="">Todas</option>
-            {Object.entries(RULE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
+        <Select label="Status" name="status" defaultValue={sp.status ?? ''} options={[{ value: '', label: 'Todos' }, ...Object.entries(STATUS).map(([value, label]) => ({ value, label }))]} />
+        <Select label="Severidade" name="severity" defaultValue={sp.severity ?? ''} options={[{ value: '', label: 'Todas' }, ...Object.entries(SEVERITY).map(([value, label]) => ({ value, label }))]} />
+        <Select label="Categoria" name="category" defaultValue={sp.category ?? ''} options={[{ value: '', label: 'Todas' }, ...Object.entries(CATEGORY).map(([value, label]) => ({ value, label }))]} />
+        <Select label="Regra" name="ruleCode" defaultValue={sp.ruleCode ?? ''} options={[{ value: '', label: 'Todas' }, ...Object.entries(RULE).map(([value, label]) => ({ value, label }))]} />
         <label>Contrato
           <input name="contractCode" defaultValue={sp.contractCode ?? ''} placeholder="CT-2024-0101" />
         </label>

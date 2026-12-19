@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { REASONS, RULE } from '@/lib/format';
+import { Select } from './Select';
 
 type Props = { exceptionId: string; version: number; ruleCode: string; canApprove: boolean; canReject: boolean };
 
@@ -57,16 +58,13 @@ export function DecisionBar({ exceptionId, version, ruleCode, canApprove, canRej
           >
             <h1>Rejeitar exceção</h1>
             <p className="muted">O motivo estruturado alimenta o ajuste das regras.</p>
-            <label>Motivo
-              <select value={reason} onChange={(e) => setReason(e.target.value)}>
-                {Object.entries(REASONS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-            <label>Regra contestada
-              <select value={contested} onChange={(e) => setContested(e.target.value)}>
-                {(RULE[ruleCode] ? Object.keys(RULE) : [ruleCode, ...Object.keys(RULE)]).map((c) => <option key={c} value={c}>{RULE[c] ?? c}</option>)}
-              </select>
-            </label>
+            <Select label="Motivo" value={reason} onChange={setReason} options={Object.entries(REASONS).map(([value, label]) => ({ value, label }))} />
+            <Select
+              label="Regra contestada"
+              value={contested}
+              onChange={setContested}
+              options={(RULE[ruleCode] ? Object.keys(RULE) : [ruleCode, ...Object.keys(RULE)]).map((c) => ({ value: c, label: RULE[c] ?? c }))}
+            />
             <label>Comentário {needsComment ? '(obrigatório, mín. 10 caracteres)' : '(opcional)'}
               <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={4} maxLength={2000} required={needsComment} />
             </label>
