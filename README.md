@@ -24,6 +24,9 @@ Sobem, nesta ordem: `db` (Postgres com o seed) → `init` (migrações + ingest�
 | API / Swagger | http://localhost:3001 / http://localhost:3001/docs |
 | Postgres | localhost:5440 (`app`/`app`, banco `auditor`) |
 
+**Porta ocupada?** `DB_PORT`, `API_PORT` e `WEB_PORT` podem ser trocadas: defina o novo valor no `.env` (ou na linha de comando, por exemplo `WEB_PORT=3310 docker compose up --build`) e abra o novo endereço.
+Dentro dos contêineres nada muda; no desenvolvimento local, se trocar `DB_PORT`, use a mesma porta em `SOURCE_DATABASE_URL` e `AUDIT_DATABASE_URL`.
+
 > **Mudou o seed ou o DDL em `db/source`?** O Postgres só executa esses scripts na criação do volume: `docker compose down -v && docker compose up --build`.
 
 ### Usuários de teste (senha `senha123`)
@@ -81,7 +84,7 @@ Tipos das tabelas de origem: após mudar o DDL, `npm run api -- db:pull`.
 
 | Comando | O que cobre | Requisitos |
 |---|---|---|
-| `npm test` (equivale a `npm run api -- test`) | suíte de unidade (regras e parsing puros), HTTP com banco real (isolamento de **todas** as rotas), ingestão, concorrência, resiliência da IA, contrato OpenAPI e higiene de segredos | banco no ar + migrações |
+| `npm test` (API + componentes do front) | suíte de unidade (regras e parsing puros), HTTP com banco real (isolamento de **todas** as rotas), ingestão, concorrência, resiliência da IA, contrato OpenAPI e higiene de segredos; no front, testes de componente (Vitest + Testing Library) do Select, do modal de rejeição e da linha do tempo | banco no ar + migrações |
 | `npm run test:e2e` | e2e com Playwright: login, abrir exceção, rejeitar com motivo, aprovar como gestor, 409 ao repetir, Q&A, componente Select | banco no ar, Google Chrome instalado |
 
 O Playwright **não toca nos dados de demonstração**: clona o banco para `auditor_e2e`, sobe uma API (:3101) e um web (:3211) próprios apontando para o clone e o apaga ao fim. Os testes de API são herméticos: o setup do Jest força `GEMINI_MODE=mock` e zera a chave, qualquer que seja o seu `.env`.
@@ -109,7 +112,7 @@ Eventos do SSE (`GET /exceptions/:id/draft/stream`): `status`, `chunk`, `reset` 
 
 | Variável | Padrão | Uso |
 |---|---|---|
-| `DB_PORT` / `API_PORT` / `WEB_PORT` | 5440 / 3001 / 3210 | portas no host |
+| `DB_PORT` / `API_PORT` / `WEB_PORT` | 5440 / 3001 / 3210 | portas no host (veja abaixo se alguma estiver ocupada) |
 | `SOURCE_DATABASE_URL`, `AUDIT_DATABASE_URL` | `app:app@localhost:5440/auditor` | conexões (no compose apontam para `db:5432`) |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | vazio (padrão só de dev), `8h` | em `NODE_ENV=production` a API **não sobe** sem segredo real |
 | `AUDIT_TODAY` | hoje | data de referência da auditoria (`YYYY-MM-DD`) |
