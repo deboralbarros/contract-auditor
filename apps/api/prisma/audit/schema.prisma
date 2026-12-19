@@ -1,0 +1,282 @@
+// Own model ("audit" schema). Source systems stay untouched in "src".
+// Money is stored as integer cents in Decimal(18,0) (no 32-bit overflow) and mapped to `number` at the edge.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/audit"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["audit"]
+}
+
+enum Role {
+  REGIONAL_AUDITOR
+  REGIONAL_MANAGER
+  CORPORATE_AUDITOR
+
+  @@schema("audit")
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+
+  @@schema("audit")
+}
+
+enum ExceptionStatus {
+  OPEN
+  APPROVED
+  REJECTED
+  SUPERSEDED // the source data changed and the finding no longer applies
+
+  @@schema("audit")
+}
+
+enum DecisionOutcome {
+  APPROVED
+  REJECTED
+
+  @@schema("audit")
+}
+
+enum RejectionReason {
+  FALSE_POSITIVE
+  MISSING_DOCUMENT
+  RULE_NOT_APPLICABLE
+  DATA_ERROR
+  OTHER
+
+  @@schema("audit")
+}
+
+enum DraftStatus {
+  GENERATING
+  READY
+  FAILED
+  FALLBACK // deterministic template used because the AI failed
+  APPROVED
+
+  @@schema("audit")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role
+  /// NULL only for corporate users, who read every regional.
+  regional     String?
+  createdAt    DateTime @default(now())
+
+  decisions Decision[]
+
+  @@schema("audit")
+}
+
+model Contract {
+  code              String    @id
+  category          String
+  regional          String
+  startDate         DateTime? @db.Date
+  originalEnd       DateTime? @db.Date
+  extensionEnd      DateTime? @db.Date
+  effectiveEnd      DateTime? @db.Date
+  terminationCutoff DateTime? @db.Date
+  ceilingCents      Decimal   @db.Decimal(18, 0)
+  addendaCents      Decimal   @db.Decimal(18, 0)
+  /// Data-quality issues found while normalising the source (invalid dates, unparseable legal text).
+  issues            Json      @default("[]")
+  ingestedAt        DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  events       ContractEvent[]
+  prices       PriceVersion[]
+  measurements Measurement[]
+  invoices     InvoiceEntry[]
+  documents    LegalDocument[]
+  exceptions   AuditException[]
+
+  @@index([regional])
+  @@schema("audit")
+}
+
+/// Consolidated legal timeline (one row per legal fact).
+model ContractEvent {
+  id            Int       @id @default(autoincrement())
+  contractCode  String
+  type          String // START | ADDENDUM_VALUE | EXTENSION | SUSPENSION | EARLY_TERMINATION | PRICE_CHANGE
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date
+  title         String
+  description   String
+  amountCents   Decimal?  @db.Decimal(18, 0)
+  /// Where the fact came from, e.g. "tb_contratos_mestre.vl_aditivo_1" or "ds_obs_juridica".
+  source        String
+  /// Extra evidence, e.g. the GED document and its upload date (informational, never used in calculations).
+  evidence      Json      @default("{}")
+
+  contract Contract @relation(fields: [contractCode], references: [code], onDelete: Cascade)
+
+  @@unique([contractCode, type, effectiveFrom, title])
+  @@index([contractCode, effectiveFrom])
+  @@schema("audit")
+}
+
+model PriceVersion {
+  id           Int       @id @default(autoincrement())
+  contractCode String
+  itemCode     String
+  unitCents    Decimal   @db.Decimal(18, 0)
+  validFrom    DateTime  @db.Date
+  validTo      DateTime? @db.Date
+  addendumNo   Int
+
+  contract Contract @relation(fields: [contractCode], references: [code], onDelete: Cascade)
+
+  @@unique([contractCode, itemCode, validFrom])
+  @@schema("audit")
+}
+
+model Measurement {
+  boletimId     Int      @id
+  contractCode  String
+  itemCode      String
+  executionDate DateTime @db.Date
+  approvalDate  DateTime @db.Date
+  qty           Decimal  @db.Decimal(14, 2)
+  slaPct        Decimal  @db.Decimal(5, 2)
+
+  contract Contract @relation(fields: [contractCode], references: [code], onDelete: Cascade)
+
+  @@index([contractCode])
+  @@schema("audit")
+}
+
+model InvoiceEntry {
+  lineId          Int      @id
+  docNo           String
+  contractCode    String
+  boletimRef      Int? // as in the source (may be NULL)
+  linkedBoletimId Int? // resolved by reconciliation
+  linkMatch       String // EXPLICIT | INFERRED | NONE
+  type            String // FATURA | ESTORNO
+  issueDate       DateTime @db.Date
+  qty             Decimal  @db.Decimal(14, 2)
+  unitCents       Decimal  @db.Decimal(18, 0)
+  /// Absolute value, as in the source.
+  totalCents      Decimal  @db.Decimal(18, 0)
+  /// Signed value: ESTORNO is negative.
+  signedCents     Decimal  @db.Decimal(18, 0)
+
+  contract Contract @relation(fields: [contractCode], references: [code], onDelete: Cascade)
+
+  @@index([contractCode])
+  @@index([docNo])
+  @@schema("audit")
+}
+
+model LegalDocument {
+  id           Int      @id // id_anexo of the source
+  contractCode String
+  type         String
+  fileName     String
+  uploadedAt   DateTime @db.Date
+  content      String
+  /// SHA-256 of the content (the source has none), so changes are detectable.
+  contentHash  String
+  /// Segmented clauses with literal text: [{ ref, title, text }]
+  clauses      Json     @default("[]")
+
+  contract Contract @relation(fields: [contractCode], references: [code], onDelete: Cascade)
+
+  @@index([contractCode])
+  @@schema("audit")
+}
+
+model AuditException {
+  id           String          @id @default(uuid())
+  contractCode String
+  /// Denormalised so tenant isolation is a plain WHERE on this table.
+  regional     String
+  category     String
+  ruleCode     String
+  severity     Severity
+  status       ExceptionStatus @default(OPEN)
+  boletimId    Int?
+  lineIds      Int[]
+  title        String
+  summary      String
+  impactCents  Decimal         @db.Decimal(18, 0)
+  calcMemory   Json
+  clauseTopic  String
+  /// Stable identity: re-running the audit updates, never duplicates.
+  dedupeKey    String          @unique
+  /// Optimistic lock: incremented on every state change.
+  version      Int             @default(0)
+  detectedAt   DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  contract Contract  @relation(fields: [contractCode], references: [code], onDelete: Cascade)
+  decision Decision?
+  drafts   AiDraft[]
+
+  @@index([regional, status])
+  @@index([contractCode])
+  @@schema("audit")
+}
+
+model Decision {
+  id            String           @id @default(uuid())
+  /// UNIQUE: at most one decision per exception, enforced by the database even if the application races.
+  exceptionId   String           @unique
+  outcome       DecisionOutcome
+  reasonCode    RejectionReason?
+  comment       String?
+  /// Rule the auditor says is wrong (feedback for tuning), only for rejections.
+  contestedRule String?
+  decidedById   String
+  decidedAt     DateTime         @default(now())
+
+  exception AuditException @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+  decidedBy User           @relation(fields: [decidedById], references: [id])
+
+  @@schema("audit")
+}
+
+model AiDraft {
+  id           String      @id @default(uuid())
+  exceptionId  String
+  status       DraftStatus @default(GENERATING)
+  content      String      @default("")
+  model        String      @default("")
+  promptHash   String      @default("")
+  error        String?
+  approvedById String?
+  approvedAt   DateTime?
+  createdAt    DateTime    @default(now())
+
+  exception AuditException @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+
+  @@index([exceptionId])
+  @@schema("audit")
+}
+
+model AuditLog {
+  id       Int      @id @default(autoincrement())
+  at       DateTime @default(now())
+  actorId  String?
+  action   String
+  entity   String
+  entityId String
+  details  Json     @default("{}")
+
+  @@index([entity, entityId])
+  @@schema("audit")
+}
