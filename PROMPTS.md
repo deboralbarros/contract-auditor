@@ -35,3 +35,8 @@ Ajustes decididos por mim sobre o plano proposto:
 ## 6. Spike do SSE e troca para npm workspaces (registro retroativo)
 - **SSE:** o spike descrito na seção 4 foi feito com um endpoint `@Sse` no Nest e um route handler no Next sem buffer, medido com `curl -N` em dev e em produção com gzip. Será removido quando o SSE real da minuta existir.
 - **npm workspaces:** o plano previa pnpm, mas o `pnpm` não está instalado na minha máquina. Troquei para npm workspaces para não adicionar uma ferramenta só para isso.
+
+## 7. Núcleo determinístico (`apps/api/src/core`)
+**Prompt:** seguir com o `core` em TypeScript puro: parsing de datas e textos jurídicos, linha do tempo/vigência, preço vigente na data de execução, saldo e reconciliação de faturas, com testes por tabela usando os textos reais do seed.
+**Resultado:** 72 testes unitários. Datas ISO sem fuso, dinheiro em centavos inteiros, nenhuma importação de Nest ou Prisma.
+**Bug encontrado pelos testes com o texto do seed:** o parser avaliava o encerramento antecipado frase a frase e gerava um falso alerta na frase "…até a data de corte poderão ser faturados…", que cita o corte sem repetir a data. Passou a avaliar o texto inteiro. A suspensão continua avaliada por frase, de propósito: uma frase que fala de suspensão sem datas é ambígua e vai para revisão humana.
