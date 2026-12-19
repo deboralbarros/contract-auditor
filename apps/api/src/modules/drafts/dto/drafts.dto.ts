@@ -25,7 +25,10 @@ export class ApproveDraftDto {
   @IsUUID()
   draftId: string;
 
-  /** Final text if the reviewer edited the draft; omit to approve it as is. */
+  /**
+   * Final text if the reviewer edited the draft; omit to approve it as is.
+   * @example Prezados, identificamos divergência de preço no boletim 1042. Solicitamos esclarecimentos em 5 dias úteis.
+   */
   @IsOptional() @IsString() @MaxLength(8000)
   content?: string;
 }

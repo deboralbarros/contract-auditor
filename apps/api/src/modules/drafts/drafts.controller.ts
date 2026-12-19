@@ -24,7 +24,10 @@ export class DraftsController {
       'Eventos: `status` (GENERATING/CACHED), `chunk` ({text}), `reset` (descarte o texto parcial), `fallback` ({label}) e `done` ({draftId, status, content, generatedByAi, label}). ' +
       'O stream SEMPRE termina em `done`: `READY` (IA) ou `FALLBACK` (modelo determinístico rotulado "Gerado sem IA"). Uma falha da IA nunca vira erro HTTP. Os dados financeiros vêm de `GET /exceptions/:id`, que não depende deste stream.',
   })
-  @ApiOkResponse({ description: 'text/event-stream' })
+  @ApiOkResponse({
+    description: 'Eventos SSE: `status`, `chunk` {text}, `reset`, `fallback` {label, reason} e `done` {draftId, status, content, generatedByAi, label}.',
+    content: { 'text/event-stream': { schema: { type: 'string', example: 'event: chunk\ndata: {"text":"MINUTA DE NOTIFICAÇÃO..."}\n\n' } } },
+  })
   @ApiForbiddenResponse({ description: 'Papel sem permissão de leitura' })
   stream(@CurrentUser() user: AuthUser, @Param() { id }: IdParam): Promise<Observable<MessageEvent>> {
     return this.service.openStream(user, id);

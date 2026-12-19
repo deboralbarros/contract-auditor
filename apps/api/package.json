@@ -23,9 +23,21 @@
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
-      "^.+\\.ts$": "ts-jest"
+      "^.+\\.ts$": [
+        "ts-jest",
+        {
+          "astTransformers": {
+            "before": [
+              "<rootDir>/../jest-swagger-transformer.js"
+            ]
+          }
+        }
+      ]
     },
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/../jest-setup-env.js"
+    ]
   },
   "dependencies": {
     "@casl/ability": "^7.1.4",

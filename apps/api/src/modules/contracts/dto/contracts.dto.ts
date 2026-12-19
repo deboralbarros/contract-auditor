@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { IsOptional } from 'class-validator';
 
@@ -68,7 +69,10 @@ export class ContractTimelineDto {
 }
 
 export class AskDto {
-  /** @example Houve suspensão da execução em 2025? */
+  /**
+   * Pergunta em linguagem natural sobre o contrato; respondida só com as cláusulas recuperadas.
+   */
+  @ApiProperty({ example: 'Houve suspensão da execução em 2025?' })
   @IsString() @MinLength(3) @MaxLength(500)
   question: string;
 }
