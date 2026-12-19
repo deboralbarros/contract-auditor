@@ -251,16 +251,20 @@ model Decision {
 }
 
 model AiDraft {
-  id           String      @id @default(uuid())
-  exceptionId  String
-  status       DraftStatus @default(GENERATING)
-  content      String      @default("")
-  model        String      @default("")
-  promptHash   String      @default("")
-  error        String?
-  approvedById String?
-  approvedAt   DateTime?
-  createdAt    DateTime    @default(now())
+  id            String      @id @default(uuid())
+  exceptionId   String
+  status        DraftStatus @default(GENERATING)
+  content       String      @default("")
+  model         String      @default("")
+  promptHash    String      @default("")
+  error         String?
+  /// false when the deterministic template was used because the AI failed (shown as "Gerado sem IA").
+  generatedByAi Boolean     @default(true)
+  /// true when a person edited the text before approving.
+  edited        Boolean     @default(false)
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime    @default(now())
 
   exception AuditException @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
 
