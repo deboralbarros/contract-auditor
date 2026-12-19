@@ -42,14 +42,14 @@ export default async function Workspace({ params }: { params: Promise<{ id: stri
           <h1>{ex.title}</h1>
           <div className="muted">{ex.summary}</div>
           <div className="meta">
-            <span className={`badge ${ex.severity}`}>{SEVERITY[ex.severity]}</span>
-            <span className={`badge ${ex.status}`}>{STATUS[ex.status]}</span>
-            <Link className="chip" href={`/contracts/${ex.contractCode}`}>{ex.contractCode} ↗</Link>
-            <span className="chip">{categoryLabel(ex.category)}</span>
-            <span className="chip">{ex.regional}</span>
-            <span className="chip" title={ex.ruleCode}>{ruleLabel(ex.ruleCode)}</span>
-            <strong>Impacto {money(ex.impactCents)}</strong>
+            <span className={`badge dot ${ex.severity}`} title="Severidade da exceção">Severidade {SEVERITY[ex.severity].toLowerCase()}</span>
+            <span className={`badge dot ${ex.status}`} title="Situação da exceção">{STATUS[ex.status]}</span>
+            <Link className="kv" href={`/contracts/${ex.contractCode}`} title="Abrir o contrato"><span>Contrato</span><b>{ex.contractCode} ↗</b></Link>
+            <span className="kv"><span>Categoria</span><b>{categoryLabel(ex.category)}</b></span>
+            <span className="kv"><span>Regional</span><b>{ex.regional}</b></span>
+            <span className="kv" title={ex.ruleCode}><span>Regra</span><b>{ruleLabel(ex.ruleCode)}</b></span>
           </div>
+          <div className="impact"><span>Impacto financeiro</span><strong>{money(ex.impactCents)}</strong></div>
         </div>
         {open && (canReject || isManager) && <DecisionBar exceptionId={ex.id} version={ex.version} ruleCode={ex.ruleCode} canApprove={isManager} canReject={canReject} />}
       </div>

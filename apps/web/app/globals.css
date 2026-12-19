@@ -101,3 +101,13 @@ blockquote.clause { line-height: 1.55; font-size: 13.5px; }
 .legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
 .legend .sw.inforce { background: var(--accent); } .legend .sw.off { background: #cbd2dd; } .legend .sw.susp { background: var(--high); }
 @media (max-width: 700px) { .timeline { grid-template-columns: 130px 1fr; } }
+
+/* ---- Exception header tags: labelled badges and key/value fields ---- */
+.badge.dot::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+.head .meta { gap: 8px; }
+.kv { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.kv > span { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.kv > b { font-weight: 600; color: var(--ink); } a.kv:hover { text-decoration: none; border-color: var(--accent); } a.kv > b { color: var(--accent); }
+.impact { margin-top: 12px; display: flex; align-items: baseline; gap: 10px; }
+.impact > span { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.impact > strong { font-size: 20px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
