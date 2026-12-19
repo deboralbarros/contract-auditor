@@ -17,26 +17,31 @@ Escolhidas por mim, isoladas em `core/rules` e trocáveis sem mexer no motor.
 | Suspensão | não estende a vigência; invalida execução dentro do período | `core/timeline` |
 | Texto jurídico ambíguo | nunca interpretado por IA: alerta `MANUAL_REVIEW_REQUIRED` | `core/parsing` |
 
-## 3. Limitação conhecida: data de efeito dos aditivos
-A origem guarda os aditivos financeiros sem data. O teto efetivo é teto inicial + aditivos, **vigente desde o início**. Avaliei o `dt_upload` do GED como data de efeito e descartei: é data de arquivamento (em `CT-2024-0101` o aditivo tem efeito retroativo a 01/09/2025 e foi arquivado em 20/10/2025) e em `CT-2024-0107` um documento traz dois aditivos. **Consequência:** faturamento acima do teto *antes* de o aditivo ser formalizado não é detectado. O `dt_upload` aparece na linha do tempo só como evidência. **Evolução:** extrair a data do texto do aditivo, com revisão humana.
+## 3. Por que a origem é SQL puro (`db/source`) e não um schema Prisma
+- **A origem não é do app.** O enunciado descreve tabelas de sistemas legados. Modelá-las com `prisma migrate` diria que o app as possui e poderia alterá-las. Os `.sql` simulam um banco que já existia: DDL com as armadilhas reais (referências nulas, datas e prazos em texto livre) e seed com 12 contratos, um para cada caso de borda.
+- **Somente leitura imposto pelo banco.** O role `app` tem `SELECT` em `src` e nada mais (`99_grants.sql`); a ingestão não consegue escrever na origem nem por engano. A garantia está no Postgres, não em convenção.
+- **Tipos sem `$queryRaw`.** O Prisma só **introspecta** (`db pull`) para gerar `source/schema.prisma`; o modelo próprio (`audit`) é outro schema Prisma, com migrações. Assim o `migrate` nunca enxerga `src`.
+- **Reprodutível.** O Postgres executa os scripts na criação do volume, então `docker compose up` entrega o mesmo cenário a qualquer pessoa. **Custo:** mudar o seed exige `docker compose down -v`.
 
-## 4. Concorrência
-Duas barreiras: lock otimista (`UPDATE … WHERE status='OPEN' AND version=?`, quem perde recebe 409) e `UNIQUE(Decision.exceptionId)` imposto pelo banco. Estado, decisão e log de auditoria na mesma transação. A ingestão usa advisory lock por contrato e upsert por `dedupeKey`: rodar duas vezes não duplica nem sobrescreve decisão humana. Cobertos por testes de concorrência (chamadas paralelas) e por um teste Playwright de 409.
+## 4. Limitação conhecida: data de efeito dos aditivos
+A origem guarda os aditivos financeiros sem data, então o teto efetivo é teto inicial + aditivos, **vigente desde o início**. Descartei o `dt_upload` do GED como data de efeito: é data de arquivamento (em `CT-2024-0101` o aditivo é retroativo a 01/09/2025 e foi arquivado em 20/10/2025; em `CT-2024-0107` um documento traz dois aditivos). **Consequência:** faturamento acima do teto *antes* da formalização do aditivo não é detectado; o `dt_upload` aparece na linha do tempo só como evidência. **Evolução:** extrair a data do texto do aditivo, com revisão humana.
 
-## 5. Isolamento entre regionais
+## 5. Concorrência
+Duas barreiras: lock otimista (`UPDATE … WHERE status='OPEN' AND version=?`, quem perde recebe 409) e `UNIQUE(Decision.exceptionId)` imposto pelo banco. Estado, decisão e log de auditoria na mesma transação. A ingestão usa advisory lock por contrato e upsert por `dedupeKey`: rodar duas vezes não duplica nem sobrescreve decisão humana., com testes paralelos e um teste Playwright de 409.
+
+## 6. Isolamento entre regionais
 - **Escopo na query:** `tenantWhere(user)` entra no `where` de toda consulta de tenant; linhas de outra regional não saem do banco. Papel regional sem regional cadastrada não vê nada (falha fechada).
-- **Duas barreiras:** CASL decide o papel antes do handler (RBAC) e confere a regional do objeto depois da busca (ABAC), caso uma query esqueça o escopo. Verifiquei por mutação: sem `tenantWhere`, 7 testes HTTP falham.
+- **Duas barreiras:** CASL decide o papel antes do handler (RBAC) e confere a regional do objeto depois da busca (ABAC), caso uma query esqueça o escopo.
 - **404 × 403:** inexistente e de outra regional dão o mesmo 404; 403 só por papel e é decidido antes de olhar o recurso, então não vaza existência. Campos de escopo extras na query/corpo dão 400.
 
-## 6. IA: governança e resiliência
-- **Humano no circuito:** a minuta só vale após aprovação de um gestor (que pode editar); aprovar só registra, nada é enviado. Origem preservada: `generatedByAi`, `edited`, hash do prompt, modelo.
-- **Falha nunca atinge os dados:** `GET /exceptions/:id` não toca no pipeline de IA e a minuta roda em componente próprio. O SSE sempre termina em `done`; sem IA (timeout, 5xx, rede, sem chave, resposta inválida, circuito aberto) entra o modelo determinístico rotulado **"Gerado sem IA"**. O Q&A, sem substituto seguro, responde 503. Testado com 8 modos de falha e por mutação (19 testes falham se o fallback for removido).
-- **Gateway:** timeouts (1º chunk e total), retry só em erro recuperável, circuit breaker (3 falhas, 30 s), `reset` no stream após texto parcial. Prompts tratam o texto do GED como dado, não instrução.
-- **Sem SDK:** `fetch` direto na API REST do Gemini (uma dependência a menos). Validei com chave real: o `gemini-2.5-flash` estava desativado para contas novas (404, e o fallback assumiu), por isso o padrão é `gemini-3.5-flash-lite`, configurável.
-- **Segredos:** a chave só vive no `.env` local; `.env.example` vazio; teste automatizado barra padrões de chave em arquivos rastreados.
+## 7. IA: governança e resiliência
+- **Humano no circuito:** a minuta só vale após aprovação de um gestor, que pode editá-la; aprovar só registra, nada é enviado. Ficam gravados `generatedByAi`, `edited`, hash do prompt e modelo.
+- **Falha nunca atinge os dados:** `GET /exceptions/:id` não toca no pipeline de IA e a minuta roda em componente próprio. O SSE sempre termina em `done`: sem IA (timeout, 5xx, rede, sem chave, resposta inválida, circuito aberto) entra o modelo determinístico rotulado **"Gerado sem IA"**. O Q&A, sem substituto seguro, responde 503. Testado com 8 modos de falha.
+- **Gateway:** timeouts (1º chunk e total), retry só em erro recuperável, circuit breaker (3 falhas, 30 s), `reset` após texto parcial. O texto do GED vai ao prompt como dado, não como instrução.
+- **Sem SDK:** `fetch` direto na API REST do Gemini. Com chave real, o `gemini-2.5-flash` estava desativado para contas novas (404, e o fallback assumiu); o padrão é `gemini-3.5-flash-lite`, configurável.
+- **Segredos:** a chave só vive no `.env` local; `.env.example` vazio; um teste barra padrões de chave em arquivos rastreados.
 
-## 7. Escolhas de stack e o que ficou de fora
-- **TypeScript 5.9, NestJS 11, Prisma 7.10:** o TS 6 deixou de incluir `@types/node`; o Nest 12 é ESM puro e o Jest 30 não o carrega; a tag `latest` do Prisma é um RC 8.x.
-- **SSE por proxy do Next:** o `EventSource` não envia `Authorization`; o JWT fica em cookie httpOnly e o proxy injeta o Bearer, repassando o corpo sem buffer (validado cedo, em `next dev` e `next start`).
-- **Fora da v1:** razão (`LedgerEntry`) persistido, endpoint de ingestão (é CLI, rodada pelo `init` do compose), gerador de contratos extras, Redis (nada a cachear que o Postgres não resolva) e um terceiro pack de categoria (`TI_SERVICOS` roda só as regras gerais).
-- **Testes de front:** só o fluxo crítico via Playwright, em banco clonado; sem testes unitários de componentes.
+## 8. Stack e o que ficou de fora
+- **TypeScript 5.9, NestJS 11, Prisma 7.10:** o TS 6 deixou de incluir `@types/node`; o Nest 12 é ESM puro e o Jest 30 não o carrega; o `latest` do Prisma é um RC 8.x.
+- **SSE via proxy do Next:** o `EventSource` não envia `Authorization`; o JWT fica em cookie httpOnly e o proxy injeta o Bearer, repassando o corpo sem buffer (validado cedo).
+- **Fora da v1:** razão persistido, endpoint de ingestão (é CLI, rodada pelo `init` do compose), gerador de contratos extras, Redis e um terceiro pack de categoria (`TI_SERVICOS` roda só as regras gerais). No front, só o fluxo crítico tem teste (Playwright, banco clonado).

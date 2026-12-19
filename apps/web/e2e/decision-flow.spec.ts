@@ -76,8 +76,13 @@ test.describe('decision flow', () => {
     await ne.goto('/exceptions');
     await expect(ne.locator('tbody')).not.toContainText('CT-2024-0101');
     const id = new URL(corporate.url()).pathname.split('/').pop();
-    const res = await ne.goto(`/exceptions/${id}`);
-    expect(res?.status()).toBe(404);
+    // Status is asserted at the BFF (the page streams a loading skeleton first, so its HTTP status is already 200);
+    // the page itself must show the same "not found" screen as for a record that does not exist.
+    expect((await ne.request.get(`/api/bff/exceptions/${id}`)).status()).toBe(404);
+    await ne.goto(`/exceptions/${id}`);
+    await expect(ne.getByText('Registro não encontrado')).toBeVisible();
+    await ne.goto('/exceptions/00000000-0000-4000-8000-000000000000');
+    await expect(ne.getByText('Registro não encontrado')).toBeVisible();
   });
 
   test('the draft streams in its own column and the page still works when the stream is cut', async ({ browser }) => {
