@@ -36,26 +36,35 @@ export default async function Workspace({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <p><Link href="/exceptions">← Fila de exceções</Link></p>
-      <div className="head">
-        <div>
+      <div className="crumbs"><Link href="/exceptions">← Fila de exceções</Link></div>
+
+      <header className="ws-head card">
+        <div className="ws-main">
           <h1>{ex.title}</h1>
-          <div className="muted">{ex.summary}</div>
+          <p className="muted">{ex.summary}</p>
           <div className="meta">
-            <span className={`badge dot ${ex.severity}`} title="Severidade da exceção">Severidade {SEVERITY[ex.severity].toLowerCase()}</span>
-            <span className={`badge dot ${ex.status}`} title="Situação da exceção">{STATUS[ex.status]}</span>
+            <span className={`badge ${ex.severity}`} title="Severidade da exceção">Severidade {SEVERITY[ex.severity].toLowerCase()}</span>
+            <span className={`badge ${ex.status}`} title="Situação da exceção">{STATUS[ex.status]}</span>
             <Link className="kv" href={`/contracts/${ex.contractCode}`} title="Abrir o contrato"><span>Contrato</span><b>{ex.contractCode} ↗</b></Link>
             <span className="kv"><span>Categoria</span><b>{categoryLabel(ex.category)}</b></span>
             <span className="kv"><span>Regional</span><b>{ex.regional}</b></span>
             <span className="kv" title={ex.ruleCode}><span>Regra</span><b>{ruleLabel(ex.ruleCode)}</b></span>
           </div>
-          <div className="impact"><span>Impacto financeiro</span><strong>{money(ex.impactCents)}</strong></div>
         </div>
-        {open && (canReject || isManager) && <DecisionBar exceptionId={ex.id} version={ex.version} ruleCode={ex.ruleCode} canApprove={isManager} canReject={canReject} />}
-      </div>
+        <aside className="ws-side" aria-label="Impacto e decisão">
+          <div className="impact"><span>Impacto financeiro</span><strong>{money(ex.impactCents)}</strong></div>
+          {open && (canReject || isManager) && (
+            <div className="decision">
+              <span className="decision-label">Decisão</span>
+              <DecisionBar exceptionId={ex.id} version={ex.version} ruleCode={ex.ruleCode} canApprove={isManager} canReject={canReject} />
+            </div>
+          )}
+          {open && !canReject && !isManager && <p className="perm-note">Seu perfil tem acesso somente de leitura nesta exceção.</p>}
+        </aside>
+      </header>
 
       {ex.decision && (
-        <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card decided">
           <strong>{ex.decision.outcome === 'APPROVED' ? 'Aprovada' : 'Rejeitada'}</strong> por {ex.decision.decidedBy} em {dateBR(ex.decision.decidedAt)}
           {ex.decision.reasonCode && <> · motivo: {REASONS[ex.decision.reasonCode]}</>}
           {ex.decision.contestedRule && <> · regra contestada: {ruleLabel(ex.decision.contestedRule)}</>}
@@ -68,39 +77,43 @@ export default async function Workspace({ params }: { params: Promise<{ id: stri
       <div className="cols">
         <section className="panel" aria-label="Memória de cálculo">
           <h2>Memória de cálculo</h2>
-          <dl className="memory">
-            {ex.calcMemory.map((s, i) => (
-              <div key={i} style={{ display: 'contents' }}><dt>{s.label}</dt><dd>{s.value}</dd></div>
-            ))}
-          </dl>
-          <h2 style={{ marginTop: 18 }}>Saldo do contrato</h2>
-          <dl className="memory">
-            <dt>Teto</dt><dd>{money(ex.financials.ceilingCents)}</dd>
-            <dt>Consumido</dt><dd>{money(ex.financials.consumedCents)}</dd>
-            <dt>Saldo</dt><dd style={{ color: ex.financials.balanceCents < 0 ? 'var(--high)' : undefined }}>{money(ex.financials.balanceCents)}</dd>
-          </dl>
-          {ex.financials.lines.length > 0 && (
-            <table className="lines">
-              <thead><tr><th>Doc.</th><th>Tipo</th><th>Emissão</th><th className="num">Valor</th></tr></thead>
-              <tbody>
-                {ex.financials.lines.map((l) => (
-                  <tr key={l.lineId}><td>{l.docNo}</td><td>{l.type}</td><td>{dateBR(l.issueDate)}</td><td className="num">{money(l.signedCents)}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <div className="panel-body">
+            <dl className="memory">
+              {ex.calcMemory.map((s, i) => (
+                <div key={i} style={{ display: 'contents' }}><dt>{s.label}</dt><dd>{s.value}</dd></div>
+              ))}
+            </dl>
+            <h3 className="sub">Saldo do contrato</h3>
+            <dl className="memory">
+              <dt>Teto</dt><dd>{money(ex.financials.ceilingCents)}</dd>
+              <dt>Consumido</dt><dd>{money(ex.financials.consumedCents)}</dd>
+              <dt>Saldo</dt><dd className={ex.financials.balanceCents < 0 ? 'neg' : undefined}>{money(ex.financials.balanceCents)}</dd>
+            </dl>
+            {ex.financials.lines.length > 0 && (
+              <table className="lines">
+                <thead><tr><th>Doc.</th><th>Tipo</th><th>Emissão</th><th className="num">Valor</th></tr></thead>
+                <tbody>
+                  {ex.financials.lines.map((l) => (
+                    <tr key={l.lineId}><td>{l.docNo}</td><td>{l.type}</td><td>{dateBR(l.issueDate)}</td><td className="num">{money(l.signedCents)}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </section>
 
         <section className="panel" aria-label="Cláusula contratual literal">
           <h2>Cláusula literal</h2>
-          {ex.clause ? (
-            <>
-              <p className="muted">{ex.clause.ref}{ex.clause.title ? ` — ${ex.clause.title}` : ''}<br />{ex.clause.documentType} · {ex.clause.fileName}</p>
-              <blockquote className="clause">{ex.clause.text}</blockquote>
-            </>
-          ) : (
-            <p className="muted">Nenhuma cláusula localizada para esta regra.</p>
-          )}
+          <div className="panel-body">
+            {ex.clause ? (
+              <>
+                <p className="clause-src"><strong>{ex.clause.ref}{ex.clause.title ? ` — ${ex.clause.title}` : ''}</strong><br />{ex.clause.documentType} · {ex.clause.fileName}</p>
+                <blockquote className="clause">{ex.clause.text}</blockquote>
+              </>
+            ) : (
+              <p className="muted">Nenhuma cláusula localizada para esta regra.</p>
+            )}
+          </div>
         </section>
 
         <DraftPanel exceptionId={ex.id} canApprove={isManager && open} />

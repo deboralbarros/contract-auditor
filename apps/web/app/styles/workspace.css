@@ -1,0 +1,47 @@
+/* Exception workspace: header card (what + impact + decision), then timeline, then three panels. */
+.ws-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-5); align-items: start; margin-bottom: var(--s-4); }
+.ws-main h1 { font-size: 24px; }
+.ws-main > p { max-width: 760px; }
+.meta { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; margin-top: var(--s-3); }
+.kv { display: inline-flex; align-items: baseline; gap: 6px; padding: 3px 10px; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-2); font-size: 13px; }
+.kv > span { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--c-muted); font-weight: 600; }
+.kv > b { font-weight: 600; color: var(--c-ink); }
+a.kv:hover { text-decoration: none; border-color: var(--c-action); } a.kv > b { color: var(--c-action); }
+
+.ws-side { min-width: 280px; display: grid; gap: var(--s-4); padding-left: var(--s-5); border-left: 1px solid var(--c-line); }
+.impact { display: grid; gap: 2px; }
+.impact > span { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--c-muted); font-weight: 700; }
+.impact > strong { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.decision { display: grid; gap: var(--s-2); }
+.decision-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--c-muted); font-weight: 700; }
+.decided { margin-bottom: var(--s-4); border-left: 4px solid var(--c-ink-2); }
+
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); align-items: start; margin-top: var(--s-4); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-3) var(--s-4); background: var(--c-surface-2); border-bottom: 1px solid var(--c-line); }
+.panel-head .badges { display: flex; gap: var(--s-1); }
+.sub { margin: var(--s-5) 0 var(--s-2); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--c-muted); font-weight: 700; padding-top: var(--s-4); border-top: 1px solid var(--c-line); }
+
+dl.memory { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0; }
+dl.memory dt, dl.memory dd { padding: 7px 0; border-bottom: 1px dashed var(--c-line); margin: 0; }
+dl.memory dt { color: var(--c-muted); padding-right: var(--s-4); }
+dl.memory dd { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+dl.memory dd.neg { color: var(--c-high); }
+.lines { margin-top: var(--s-4); font-size: 13px; border: 1px solid var(--c-line); border-radius: var(--r-2); overflow: hidden; }
+.lines th, .lines td { padding: 6px var(--s-2); } .lines thead th { position: static; }
+
+.clause-src { color: var(--c-ink-2); font-size: 13px; }
+blockquote.clause { margin: var(--s-2) 0 0; padding: var(--s-3) var(--s-4); background: var(--c-surface-2); border: 1px solid var(--c-line); border-left: 4px solid var(--c-ink-2); border-radius: var(--r-2); white-space: pre-wrap; font-size: 14px; line-height: 1.6; }
+
+/* draft: the AI text and the deterministic fallback must be told apart at a glance */
+.draft-text, textarea.draft-edit { width: 100%; min-height: 260px; max-height: 520px; overflow: auto; padding: var(--s-3); background: var(--c-surface); border: 1px solid var(--c-line-strong); border-radius: var(--r-2); font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+textarea.draft-edit { resize: vertical; }
+.draft-text.live::after { content: '▍'; animation: blink 1s steps(2) infinite; } @keyframes blink { 50% { opacity: 0; } }
+.draft.is-fallback { border-color: var(--c-med-line); }
+.draft.is-fallback .panel-head { background: var(--c-med-bg); border-bottom-color: var(--c-med-line); }
+.draft.is-fallback .draft-text, .draft.is-fallback textarea.draft-edit { border-style: dashed; border-color: #d9a441; background: #fffdf6; }
+.fallback-banner { display: flex; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); padding: var(--s-2) var(--s-3); background: var(--c-med-bg); border: 1px solid var(--c-med-line); border-radius: var(--r-2); color: var(--c-med); font-weight: 600; font-size: 13px; }
+.fallback-banner > span { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--c-med); color: #fff; font-weight: 800; font-size: 12px; } .fallback-banner p { margin: 0; }
+.draft-note { font-size: 12.5px; margin-top: var(--s-2); }
+
+@media (max-width: 1180px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .ws-head { grid-template-columns: 1fr; } .ws-side { border-left: 0; padding-left: 0; border-top: 1px solid var(--c-line); padding-top: var(--s-4); min-width: 0; } .ws-main h1 { font-size: 20px; } }

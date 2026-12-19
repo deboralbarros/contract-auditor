@@ -42,7 +42,7 @@ export function DecisionBar({ exceptionId, version, ruleCode, canApprove, canRej
     <div>
       <div className="row" style={{ marginTop: 0 }}>
         {canApprove && <button className="primary" disabled={busy} onClick={() => send({ outcome: 'APPROVED' })}>Aprovar exceção</button>}
-        {canReject && <button className="danger" disabled={busy} onClick={() => setOpen(true)}>Rejeitar…</button>}
+        {canReject && <button className="secondary" disabled={busy} onClick={() => setOpen(true)}>Rejeitar…</button>}
       </div>
       {!open && error && <p role="alert" className="error">{error}</p>}
 

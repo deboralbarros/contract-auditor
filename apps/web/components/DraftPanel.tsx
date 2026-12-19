@@ -80,56 +80,69 @@ export function DraftPanel({ exceptionId, canApprove }: { exceptionId: string; c
   }, [exceptionId, draftId, text, original, router]);
 
   const live = phase === 'connecting' || phase === 'streaming';
+  const fallback = noAi && phase === 'ready';
   return (
-    <section className="panel" aria-label="Minuta de notificação">
-      <div className="head" style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0 }}>Minuta de notificação</h2>
-        {noAi && phase === 'ready' && <span className="badge noai">Gerado sem IA</span>}
-        {approved && <span className="badge APPROVED">Aprovada</span>}
+    <section className={`panel draft ${fallback ? 'is-fallback' : ''}`} aria-label="Minuta de notificação">
+      <div className="panel-head">
+        <h2>Minuta de notificação</h2>
+        <span className="badges">
+          {phase === 'ready' && !noAi && <span className="badge ai" title="Texto redigido por IA">IA</span>}
+          {fallback && <span className="badge noai">Gerado sem IA</span>}
+          {approved && <span className="badge APPROVED">Aprovada</span>}
+        </span>
       </div>
 
-      {phase === 'connecting' && (
-        <div aria-busy="true">
-          <div className="skeleton" style={{ width: '90%' }} />
-          <div className="skeleton" style={{ width: '70%' }} />
-          <div className="skeleton" style={{ width: '80%' }} />
-          <p className="muted">Gerando a minuta…</p>
-        </div>
-      )}
+      <div className="panel-body">
+        {fallback && (
+          <div className="fallback-banner" role="note">
+            <span aria-hidden="true">!</span>
+            <p>Modelo determinístico: a IA estava indisponível.</p>
+          </div>
+        )}
 
-      {phase === 'failed' && (
-        <div className="notice" role="alert">
-          Não foi possível carregar a minuta agora. Os dados financeiros ao lado não foram afetados.
-          <div className="row"><button className="secondary" onClick={() => setAttempt((a) => a + 1)}>Tentar de novo</button></div>
-        </div>
-      )}
+        {phase === 'connecting' && (
+          <div aria-busy="true">
+            <div className="skeleton" style={{ width: '90%' }} />
+            <div className="skeleton" style={{ width: '70%' }} />
+            <div className="skeleton" style={{ width: '80%' }} />
+            <p className="muted">Gerando a minuta…</p>
+          </div>
+        )}
 
-      {phase === 'streaming' && <div className={`draft-text live`} aria-live="polite">{text}</div>}
-      {noAi && live && <p className="muted">A IA não respondeu; usando o modelo padrão…</p>}
+        {phase === 'failed' && (
+          <div className="notice" role="alert">
+            Não foi possível carregar a minuta agora. Os dados financeiros ao lado não foram afetados.
+            <div className="row"><button className="secondary" onClick={() => setAttempt((a) => a + 1)}>Tentar de novo</button></div>
+          </div>
+        )}
 
-      {phase === 'ready' &&
-        (canApprove && !approved ? (
-          <textarea className="draft-edit" value={text} onChange={(e) => setText(e.target.value)} aria-label="Texto da minuta (editável)" />
-        ) : (
-          <div className="draft-text">{text}</div>
-        ))}
+        {phase === 'streaming' && <div className={`draft-text live`} aria-live="polite">{text}</div>}
+        {noAi && live && <p className="muted">A IA não respondeu; usando o modelo padrão…</p>}
 
-      {phase === 'ready' && (
-        <>
-          <p className="muted" style={{ fontSize: 12 }}>
-            {noAi ? 'Modelo determinístico: a IA estava indisponível. ' : 'Rascunho gerado por IA. '}
-            Aprovar apenas registra o texto final; nada é enviado.
-          </p>
-          {canApprove && !approved && (
-            <div className="row">
-              <button className="primary" onClick={approve} disabled={busy || !text.trim()}>{busy ? 'Aprovando…' : text !== original ? 'Aprovar com edições' : 'Aprovar minuta'}</button>
-              <button className="secondary" onClick={() => setAttempt((a) => a + 1)} disabled={busy}>Gerar de novo</button>
-            </div>
-          )}
-          {!canApprove && !approved && <p className="muted">Somente gestores regionais aprovam minutas.</p>}
-          {msg && <p role="alert" className="error">{msg}</p>}
-        </>
-      )}
+        {phase === 'ready' &&
+          (canApprove && !approved ? (
+            <textarea className="draft-edit" value={text} onChange={(e) => setText(e.target.value)} aria-label="Texto da minuta (editável)" />
+          ) : (
+            <div className="draft-text">{text}</div>
+          ))}
+
+        {phase === 'ready' && (
+          <>
+            <p className="muted draft-note">
+              {noAi ? '' : 'Rascunho gerado por IA. '}
+              Aprovar apenas registra o texto final; nada é enviado.
+            </p>
+            {canApprove && !approved && (
+              <div className="row">
+                <button className="primary" onClick={approve} disabled={busy || !text.trim()}>{busy ? 'Aprovando…' : text !== original ? 'Aprovar com edições' : 'Aprovar minuta'}</button>
+                <button className="secondary" onClick={() => setAttempt((a) => a + 1)} disabled={busy}>Gerar de novo</button>
+              </div>
+            )}
+            {!canApprove && !approved && <p className="perm-note">Somente gestores regionais aprovam minutas.</p>}
+            {msg && <p role="alert" className="error">{msg}</p>}
+          </>
+        )}
+      </div>
     </section>
   );
 }
