@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { REASONS } from '@/lib/format';
+import { REASONS, RULE } from '@/lib/format';
 
 type Props = { exceptionId: string; version: number; ruleCode: string; canApprove: boolean; canReject: boolean };
 
@@ -59,7 +59,9 @@ export function DecisionBar({ exceptionId, version, ruleCode, canApprove, canRej
               </select>
             </label>
             <label>Regra contestada
-              <input value={contested} onChange={(e) => setContested(e.target.value)} maxLength={60} />
+              <select value={contested} onChange={(e) => setContested(e.target.value)}>
+                {(RULE[ruleCode] ? Object.keys(RULE) : [ruleCode, ...Object.keys(RULE)]).map((c) => <option key={c} value={c}>{RULE[c] ?? c}</option>)}
+              </select>
             </label>
             <label>Comentário {needsComment ? '(obrigatório, mín. 10 caracteres)' : '(opcional)'}
               <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={4} maxLength={2000} required={needsComment} />

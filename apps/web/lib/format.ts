@@ -21,3 +21,25 @@ export const REASONS: Record<string, string> = {
   OTHER: 'Outro (explicar)',
 };
 export const EVENT_TYPE: Record<string, string> = { START: 'Vigência', SUSPENSION: 'Suspensão', TERMINATION: 'Rescisão', ADDENDUM: 'Aditivo', PRICE: 'Preço' };
+
+/** Rule and category codes are API identifiers; the UI shows these labels (the code is still what is sent). */
+export const RULE: Record<string, string> = {
+  PRICE_MISMATCH: 'Preço divergente da LPU',
+  PRICE_NOT_FOUND: 'Preço não encontrado',
+  EXECUTION_DURING_SUSPENSION: 'Execução durante suspensão',
+  EXECUTION_AFTER_TERMINATION: 'Execução após rescisão',
+  EXECUTION_OUT_OF_TERM: 'Execução fora da vigência',
+  BALANCE_EXCEEDED: 'Saldo do contrato estourado',
+  REVERSAL_EXCEEDS_INVOICE: 'Estorno acima da fatura',
+  MISSING_BULLETIN: 'Fatura sem boletim',
+  QUANTITY_EXCEEDS_MEASURED: 'Quantidade acima da medida',
+  SLA_DEFLATOR_NOT_APPLIED: 'Deflator de SLA não aplicado',
+  ADDENDUM_LIMIT_EXCEEDED: 'Aditivos acima do limite',
+  MANUAL_REVIEW_REQUIRED: 'Revisão manual necessária',
+  SUSPENSION_UNPARSED: 'Suspensão não interpretável',
+  TERMINATION_UNPARSED: 'Rescisão não interpretável',
+  DATA_INVALID: 'Dado de origem inválido',
+};
+export const CATEGORY: Record<string, string> = { LIMPEZA: 'Limpeza', ENGENHARIA: 'Engenharia', TI_SERVICOS: 'TI / Serviços' };
+export const ruleLabel = (code: string) => RULE[code] ?? code;
+export const categoryLabel = (code: string) => CATEGORY[code] ?? code;

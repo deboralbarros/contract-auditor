@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { AskChat } from '@/components/AskChat';
 import { Timeline, type TimelineData } from '@/components/Timeline';
 import { ApiError, api } from '@/lib/api';
-import { dateBR, money } from '@/lib/format';
+import { categoryLabel, dateBR, money } from '@/lib/format';
 import { Shell } from '@/components/Shell';
 
 type ContractTimeline = TimelineData & { contract: { code: string; category: string; regional: string; startDate: string; effectiveEnd: string; ceilingCents: number; addendaCents: number } };
@@ -21,7 +21,7 @@ export default async function ContractPage({ params, searchParams }: { params: P
     <Shell>
       <p><Link href="/exceptions">← Fila de exceções</Link> · <Link href={`/exceptions?contractCode=${c.code}`}>Exceções deste contrato</Link></p>
       <h1>{c.code}</h1>
-      <p className="muted">{c.category} · {c.regional} · vigência {dateBR(c.startDate)} a {dateBR(c.effectiveEnd)} · teto inicial {money(c.ceilingCents)} · aditivos {money(c.addendaCents)}</p>
+      <p className="muted">{categoryLabel(c.category)} · {c.regional} · vigência {dateBR(c.startDate)} a {dateBR(c.effectiveEnd)} · teto inicial {money(c.ceilingCents)} · aditivos {money(c.addendaCents)}</p>
       <form method="get" className="row" style={{ marginBottom: 12 }}>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>Competência
           <input type="date" name="at" defaultValue={data.at} style={{ width: 170 }} />

@@ -4,7 +4,7 @@ import { DecisionBar } from '@/components/DecisionBar';
 import { DraftPanel } from '@/components/DraftPanel';
 import { Timeline, type TimelineData } from '@/components/Timeline';
 import { ApiError, api, getMe } from '@/lib/api';
-import { REASONS, SEVERITY, STATUS, dateBR, money } from '@/lib/format';
+import { REASONS, SEVERITY, STATUS, categoryLabel, dateBR, money, ruleLabel } from '@/lib/format';
 
 type Detail = {
   id: string; contractCode: string; regional: string; category: string; ruleCode: string; severity: string; status: string; title: string; summary: string; impactCents: number; version: number;
@@ -45,9 +45,9 @@ export default async function Workspace({ params }: { params: Promise<{ id: stri
             <span className={`badge ${ex.severity}`}>{SEVERITY[ex.severity]}</span>
             <span className={`badge ${ex.status}`}>{STATUS[ex.status]}</span>
             <Link className="chip" href={`/contracts/${ex.contractCode}`}>{ex.contractCode} ↗</Link>
-            <span className="chip">{ex.category}</span>
+            <span className="chip">{categoryLabel(ex.category)}</span>
             <span className="chip">{ex.regional}</span>
-            <span className="chip">{ex.ruleCode}</span>
+            <span className="chip" title={ex.ruleCode}>{ruleLabel(ex.ruleCode)}</span>
             <strong>Impacto {money(ex.impactCents)}</strong>
           </div>
         </div>
@@ -58,7 +58,7 @@ export default async function Workspace({ params }: { params: Promise<{ id: stri
         <div className="card" style={{ marginBottom: 16 }}>
           <strong>{ex.decision.outcome === 'APPROVED' ? 'Aprovada' : 'Rejeitada'}</strong> por {ex.decision.decidedBy} em {dateBR(ex.decision.decidedAt)}
           {ex.decision.reasonCode && <> · motivo: {REASONS[ex.decision.reasonCode]}</>}
-          {ex.decision.contestedRule && <> · regra contestada: <code>{ex.decision.contestedRule}</code></>}
+          {ex.decision.contestedRule && <> · regra contestada: {ruleLabel(ex.decision.contestedRule)}</>}
           {ex.decision.comment && <div className="muted">“{ex.decision.comment}”</div>}
         </div>
       )}

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { api } from '@/lib/api';
-import { SEVERITY, STATUS, dateBR, money } from '@/lib/format';
+import { CATEGORY, RULE, SEVERITY, STATUS, categoryLabel, dateBR, money } from '@/lib/format';
 
 type Item = { id: string; contractCode: string; regional: string; category: string; ruleCode: string; severity: string; status: string; title: string; summary: string; impactCents: number; detectedAt: string };
 type Paged = { items: Item[]; total: number; page: number; pageSize: number };
@@ -42,13 +42,14 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
         <label>Categoria
           <select name="category" defaultValue={sp.category ?? ''}>
             <option value="">Todas</option>
-            <option value="LIMPEZA">Limpeza</option>
-            <option value="ENGENHARIA">Engenharia</option>
-            <option value="TI_SERVICOS">TI / Serviços</option>
+            {Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>
         <label>Regra
-          <input name="ruleCode" defaultValue={sp.ruleCode ?? ''} placeholder="PRICE_MISMATCH" />
+          <select name="ruleCode" defaultValue={sp.ruleCode ?? ''}>
+            <option value="">Todas</option>
+            {Object.entries(RULE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
         </label>
         <label>Contrato
           <input name="contractCode" defaultValue={sp.contractCode ?? ''} placeholder="CT-2024-0101" />
@@ -71,7 +72,7 @@ export default async function ExceptionsPage({ searchParams }: { searchParams: P
                   <Link href={`/exceptions/${e.id}`}><strong>{e.title}</strong></Link>
                   <div className="muted">{e.summary}</div>
                 </td>
-                <td>{e.contractCode}<div className="muted">{e.category}</div></td>
+                <td>{e.contractCode}<div className="muted">{categoryLabel(e.category)}</div></td>
                 <td>{e.regional}</td>
                 <td className="num">{money(e.impactCents)}</td>
                 <td><span className={`badge ${e.status}`}>{STATUS[e.status]}</span></td>
