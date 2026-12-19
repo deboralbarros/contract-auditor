@@ -55,7 +55,7 @@ export class AiGateway {
         lastError = err;
         if (outerSignal?.aborted) throw err; // the caller left; not a provider failure
         const retriable = err instanceof AiError ? err.retriable : true;
-        this.log.warn(JSON.stringify({ event: 'ai_call', task: request.task, mode: this.provider.mode, model: this.provider.model, attempt, ok: false, ms: Date.now() - started, error: err instanceof Error ? err.constructor.name : 'unknown', retriable }));
+        this.log.warn(JSON.stringify({ event: 'ai_call', task: request.task, mode: this.provider.mode, model: this.provider.model, attempt, ok: false, ms: Date.now() - started, error: err instanceof Error ? err.constructor.name : 'unknown', reason: err instanceof AiError ? err.message : undefined, retriable }));
         if (emitted > 0) yield { type: 'reset' };
         if (!retriable || attempt === this.config.maxAttempts) break;
         await sleep(this.config.backoffMs * 2 ** (attempt - 1));

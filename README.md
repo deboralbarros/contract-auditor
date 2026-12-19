@@ -59,7 +59,7 @@ Para usar o Gemini de verdade, no **seu `.env` local** (que o git ignora):
 ```
 GEMINI_MODE=real
 GEMINI_API_KEY=<sua chave>
-GEMINI_MODEL=gemini-2.5-flash   # ajuste se o modelo mudar
+GEMINI_MODEL=gemini-3.5-flash-lite   # ajuste se o modelo mudar
 ```
 
 - **Nunca** coloque a chave no `.env.example` nem em código: ele é versionado. Um teste (`src/hygiene/secrets.spec.ts`) falha se um arquivo rastreado contiver algo parecido com uma chave.

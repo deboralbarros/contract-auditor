@@ -24,7 +24,7 @@ export const appConfig = () => ({
   geminiMode: oneOf('GEMINI_MODE', process.env.GEMINI_MODE, ['mock', 'real'] as const, 'mock'),
   /** Secret. Only ever read from the environment; never logged, never committed. */
   geminiApiKey: process.env.GEMINI_API_KEY || undefined,
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
   mockLatencyMs: int(process.env.GEMINI_MOCK_LATENCY_MS, 5500),
   mockFailure: oneOf('GEMINI_MOCK_FAILURE', process.env.GEMINI_MOCK_FAILURE, ['none', 'error', 'timeout', 'midstream'] as const, 'none'),
   aiFirstChunkTimeoutMs: int(process.env.AI_FIRST_CHUNK_TIMEOUT_MS, 8000),
