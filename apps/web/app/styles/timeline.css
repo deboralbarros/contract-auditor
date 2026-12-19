@@ -1,0 +1,28 @@
+/* Contract timeline: month axis, one row per version, competence marker. Blue = in force, grey = out of force, red = suspension. */
+.timeline-panel { margin-bottom: 0; }
+.tl-head { display: flex; justify-content: space-between; gap: var(--s-4); align-items: flex-start; flex-wrap: wrap; margin-bottom: var(--s-3); color: var(--c-ink-2); }
+.legend { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 12.5px; color: var(--c-ink-2); }
+.legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.legend .sw.inforce { background: var(--c-action); } .legend .sw.off { background: #aab4c3; } .legend .sw.susp { background: var(--c-high); }
+
+.timeline { display: grid; grid-template-columns: 220px 1fr; column-gap: var(--s-4); row-gap: var(--s-1); align-items: center; padding-top: var(--s-2); }
+.timeline .axis { position: relative; height: 40px; border-bottom: 1px solid var(--c-line-strong); }
+.timeline .tick { position: absolute; bottom: 4px; transform: translateX(-50%); font-size: 11px; color: var(--c-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.timeline .tick.jan { color: var(--c-ink); font-weight: 700; }
+.timeline .at-flag { position: absolute; top: 0; transform: translateX(-50%); z-index: 3; padding: 2px 8px; border-radius: var(--r-1); background: var(--c-ink); color: #fff; font-size: 11.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.timeline .at-flag::after { content: ''; position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); border: 4px solid transparent; border-bottom: 0; border-top-color: var(--c-ink); }
+
+.timeline .track { position: relative; height: 34px; background: var(--c-surface-2); border-radius: var(--r-1); }
+.timeline .grid { position: absolute; top: 0; bottom: 0; border-left: 1px solid #e3e8f0; }
+.timeline .bar { position: absolute; top: 8px; height: 18px; min-width: 8px; border-radius: 3px; background: #aab4c3; z-index: 1; transition: filter .12s; }
+.timeline .bar:hover { filter: brightness(1.08); }
+.timeline .bar.inforce { background: var(--c-action); box-shadow: 0 0 0 2px #c3d1f7; }
+.timeline .bar.SUSPENSION, .timeline .bar.TERMINATION { background: #e8a39b; }
+.timeline .bar.inforce.SUSPENSION, .timeline .bar.inforce.TERMINATION { background: var(--c-high); box-shadow: 0 0 0 2px #f5b5ae; }
+/* the competence line crosses every row, solid and dark so it reads even over the blue bars */
+.timeline .at { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 2px solid var(--c-ink); z-index: 2; pointer-events: none; }
+
+.timeline .label { min-width: 0; } .timeline .label .t { font-size: 13px; line-height: 1.25; font-weight: 600; } .timeline .label.inforce .t { color: var(--c-ink); }
+.timeline .label .d { font-size: 11.5px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.chips { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; margin-top: var(--s-4); padding-top: var(--s-3); border-top: 1px solid var(--c-line); }
+@media (max-width: 760px) { .timeline { grid-template-columns: 120px 1fr; column-gap: var(--s-2); } .timeline .at-flag { font-size: 10.5px; } }

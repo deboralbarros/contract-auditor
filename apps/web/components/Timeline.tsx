@@ -50,10 +50,11 @@ export function Timeline({ data }: { data: TimelineData }) {
   const atPct = pct(ms(data.at));
 
   return (
-    <section className="panel" aria-label="Linha do tempo contratual">
-      <div className="head" style={{ marginBottom: 10 }}>
+    <section className="panel timeline-panel" aria-label="Linha do tempo contratual">
+      <h2>Linha do tempo contratual</h2>
+      <div className="panel-body">
+      <div className="tl-head">
         <div>
-          <h2 style={{ marginBottom: 2 }}>Linha do tempo contratual</h2>
           <span className="muted">
             Competência <strong>{dateBR(data.at)}</strong> (linha tracejada) · situação: <strong>{STATUS_LABEL[data.stateAt.status] ?? data.stateAt.status}</strong> · teto vigente{' '}
             <strong>{money(data.stateAt.ceilingCents)}</strong>
@@ -67,6 +68,7 @@ export function Timeline({ data }: { data: TimelineData }) {
       <div className="timeline">
         <div />
         <div className="axis" aria-hidden="true">
+          <span className="at-flag" style={{ left: `${atPct}%` }}>Competência {dateBR(data.at)}</span>
           {ticks.map((k) => (
             <span key={k.t} className={`tick ${k.january ? 'jan' : ''}`} style={{ left: `${pct(k.t)}%` }}>{k.label}</span>
           ))}
@@ -99,6 +101,7 @@ export function Timeline({ data }: { data: TimelineData }) {
           ))}
         </div>
       )}
+      </div>
     </section>
   );
 }

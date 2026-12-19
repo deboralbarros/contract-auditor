@@ -4,6 +4,7 @@ import './styles/base.css';
 import './styles/login.css';
 import './styles/queue.css';
 import './styles/workspace.css';
+import './styles/timeline.css';
 
 export const metadata: Metadata = { title: 'Cockpit de Auditoria de Contratos' };
 
