@@ -1,3 +1,5 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { AuditDb } from '../../infra/audit-db';
 import { Prisma, PrismaClient } from '../../generated/audit/client';
 import { DecisionConflictError, ExceptionNotFoundError } from './decision.errors';
 import { DecisionInput, validateDecision } from './decision.rules';
@@ -14,8 +16,9 @@ export interface Actor {
  *  2. UNIQUE(Decision.exceptionId): even if the application logic were bypassed, the database refuses a 2nd decision.
  * Both writes and the audit log are one transaction: a failure leaves the exception untouched.
  */
+@Injectable()
 export class DecisionService {
-  constructor(private readonly audit: PrismaClient) {}
+  constructor(@Inject(AuditDb) private readonly audit: PrismaClient) {}
 
   async decide(exceptionId: string, input: DecisionInput, actor: Actor, expectedVersion?: number) {
     validateDecision(input);
