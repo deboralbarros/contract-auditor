@@ -18,3 +18,7 @@ tsconfig.tsbuildinfo
 apps/api/src/generated/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# generated PDFs (except the challenge brief)
+*.pdf
+!Desafio_Tecnico_Engenharia_Arquitetura.pdf
