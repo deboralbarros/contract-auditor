@@ -133,6 +133,8 @@ const priceAtExecution: AuditRule = {
       }
       if (version.unitCents === m.unitCents) continue;
       const diff = m.unitCents - version.unitCents;
+      const tolerance = ctx.config.priceToleranceCentsPerUnit;
+      if (Math.abs(diff) <= tolerance) continue;
       const impact = Math.abs(Math.round(Math.round(m.qty * 100) * diff) / 100);
       const over = diff > 0;
       out.push({
@@ -149,6 +151,7 @@ const priceAtExecution: AuditRule = {
           { label: 'Data de execução (competência)', value: day(b.executionDate) },
           { label: 'Versão da LPU vigente', value: `${brl(version.unitCents)} desde ${day(version.validFrom)}${version.validTo ? ` até ${day(version.validTo)}` : ''} (aditivo ${version.addendumNo})` },
           { label: 'Preço cobrado', value: brl(m.unitCents) },
+          ...(tolerance > 0 ? [{ label: 'Tolerância de arredondamento (premissa)', value: `${brl(tolerance)} por unidade; a diferença a excede` }] : []),
           { label: 'Quantidade faturada', value: num(m.qty) },
           { label: 'Diferença', value: `${num(m.qty)} × (${brl(m.unitCents)} − ${brl(version.unitCents)}) = ${brl(impact)}` },
         ],

@@ -2,6 +2,7 @@ import { DEFAULT_RULE_CONFIG } from './context';
 import { GENERAL_RULES } from './general-rules';
 import { CLEANING_PACK } from './packs/cleaning.pack';
 import { ENGINEERING_PACK } from './packs/engineering.pack';
+import { IT_SERVICES_PACK } from './packs/it-services.pack';
 import { AuditRule, CategoryPack, Finding, RuleContext } from './types';
 
 /**
@@ -35,4 +36,4 @@ export class AuditEngine {
   }
 }
 
-export const createDefaultEngine = (): AuditEngine => new AuditEngine(GENERAL_RULES, [CLEANING_PACK, ENGINEERING_PACK]);
+export const createDefaultEngine = (): AuditEngine => new AuditEngine(GENERAL_RULES, [CLEANING_PACK, ENGINEERING_PACK, IT_SERVICES_PACK]);

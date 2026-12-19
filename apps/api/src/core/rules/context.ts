@@ -14,6 +14,7 @@ export const DEFAULT_RULE_CONFIG: RuleConfig = {
     { minPctInclusive: 0, deflatorPct: 12 },
   ],
   addendumLimitPct: 25,
+  priceToleranceCentsPerUnit: 0,
 };
 
 export interface AuditInput {

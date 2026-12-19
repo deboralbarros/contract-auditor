@@ -16,7 +16,7 @@ describe('AuditEngine extensibility', () => {
   it('category packs apply only to their category; general rules apply to all', () => {
     const engine = createDefaultEngine();
     expect(engine.run(buildRuleContext(input('LIMPEZA'))).map((f) => f.ruleCode)).toEqual(['SLA_DEFLATOR_NOT_APPLIED']);
-    expect(engine.run(buildRuleContext(input('TI_SERVICOS')))).toEqual([]); // no pack: SLA rule does not run
+    expect(engine.run(buildRuleContext(input('SEGURANCA')))).toEqual([]); // category without a pack: SLA rule does not run (TI_SERVICOS has its own pack since the IT pack)
   });
 
   it('a new category is just a new registered pack, with no change to engine or general rules', () => {

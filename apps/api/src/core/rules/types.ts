@@ -41,6 +41,8 @@ export interface RuleConfig {
   slaDeflators: { minPctInclusive: number; deflatorPct: number }[];
   /** Max total addenda as % of the initial ceiling. PREMISE (not in the brief). */
   addendumLimitPct: number;
+  /** Unit-price difference (cents per unit) tolerated before a price exception is raised. PREMISE; 0 = exact match. */
+  priceToleranceCentsPerUnit: number;
 }
 
 export interface RuleContext {
