@@ -52,11 +52,11 @@ export function buildContractTerms(raw: RawContract): ContractTerms {
   const issues: DataIssue[] = [];
   const date = (field: string, text: string | null, required: boolean): IsoDate | null => {
     if (text == null || text.trim() === '') {
-      if (required) issues.push({ code: 'INVALID_DATE', field, message: `Missing required date in ${field}` });
+      if (required) issues.push({ code: 'INVALID_DATE', field, message: `Data obrigatória ausente em ${field}` });
       return null;
     }
     const iso = parseBrDate(text);
-    if (!iso) issues.push({ code: 'INVALID_DATE', field, message: `Invalid date "${text}" in ${field}` });
+    if (!iso) issues.push({ code: 'INVALID_DATE', field, message: `Data inválida "${text}" em ${field}` });
     return iso;
   };
 

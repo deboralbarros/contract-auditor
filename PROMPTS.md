@@ -74,3 +74,11 @@ O Docker foi validado em modo mock; o modo real foi validado fora do container. 
 - **Decisão:** a regra de SLA foi movida para um arquivo compartilhado (`packs/sla-deflator.rule.ts`) e a tabela de deflatores é configuração do pack; a tolerância é uma chave de configuração (`priceToleranceCentsPerUnit`, padrão 0) lida pela regra geral de preço, então só TI a relaxa.
 - **Ajuste em teste existente:** um teste de extensibilidade usava `TI_SERVICOS` como "categoria sem pack"; passou a usar uma categoria inexistente, mantendo a intenção. É a única asserção antiga alterada, porque deixou de ser verdadeira por definição.
 - **Verificação:** testes sintéticos por faixa (inclusive nas bordas), tolerância de 1 e 2 centavos e categorias que não podem ser afetadas; o teste do seed confirma que os achados não mudaram.
+
+## Textos em pt-BR, moeda e categoria centralizadas
+
+- **Pedido:** nada em inglês nem sem formatação na tela (achado de revisão manual, minuta, memória de cálculo), moeda e rótulo de categoria em um só helper.
+- **Resultado:** `core/format/labels.ts` concentra `formatBrl` e `categoryLabel`; mensagens de dados inválidos, suspensão/encerramento não interpretáveis e anomalias de preço agora saem em pt-BR (com datas DD/MM/AAAA); a minuta e o prompt usam "R$ 12.500,00" e "TI / Serviços"; os códigos de regra continuam em inglês.
+- **Guarda:** um teste percorre todos os contratos do seed e falha se uma minuta (com e sem IA), um prompt, um achado ou um evento da linha do tempo trouxer "centavos", código de categoria cru ou palavras em inglês conhecidas; outro garante que o mapa de categorias do front e o da API são idênticos. A guarda foi validada por mutação (categoria crua na minuta faz o teste falhar).
+- **Efeito colateral:** a chave de deduplicação dos achados de dado inválido inclui a mensagem; ao reingerir, os achados antigos em inglês são substituídos pelos novos em pt-BR.
+- **Não verificado:** o texto que o Gemini real devolve (o prompt agora traz o valor já formatado, mas o modelo pode reescrever).

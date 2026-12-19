@@ -7,7 +7,7 @@ import { tenantWhere } from '../../auth/tenant';
 import { Clause } from '../../core/parsing/clauses';
 import { LocatedDocument } from '../../core/parsing/clause-locator';
 import { dbDateToIso, formatBrDate } from '../../core/parsing/dates';
-import { formatBrl } from '../../core/parsing/money';
+import { categoryLabel, formatBrl } from '../../core/format/labels';
 import { retrieveClauses } from '../../core/parsing/retrieval';
 import { PriceVersion } from '../../core/pricing/price-versions';
 import { coversDate, stateAt } from '../../core/timeline/state-at';
@@ -85,7 +85,7 @@ export class ContractsService {
     const docs: LocatedDocument[] = c.documents.map((d) => ({ id: d.id, type: d.type, fileName: d.fileName, uploadedAt: dbDateToIso(d.uploadedAt), clauses: d.clauses as unknown as Clause[] }));
     const clauses = retrieveClauses(question, docs, 3);
     const summary = [
-      `Categoria ${c.category}, regional ${c.regional}.`,
+      `Categoria ${categoryLabel(c.category)}, regional ${c.regional}.`,
       `Vigência efetiva: ${c.startDate ? formatBrDate(dbDateToIso(c.startDate)) : '?'} a ${c.effectiveEnd ? formatBrDate(dbDateToIso(c.effectiveEnd)) : '?'}.`,
       `Teto efetivo: ${formatBrl(centsOf(c.ceilingCents))}.`,
     ];

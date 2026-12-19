@@ -36,7 +36,8 @@ export function DecisionBar({ exceptionId, version, ruleCode, canApprove, canRej
     }
     if (res?.status === 409) setError('Esta exceção já foi decidida ou mudou enquanto você a analisava. Atualize a página.');
     else if (res?.status === 403) setError('Seu papel não permite esta decisão.');
-    else setError(msg ?? 'Não foi possível registrar a decisão. Tente novamente.');
+    // server messages are shown only for client errors the API words itself; 400 (validation) and 5xx stay generic
+    else setError(res && res.status >= 401 && res.status < 500 && res.status !== 400 && msg ? msg : 'Não foi possível registrar a decisão. Tente novamente.');
   }
 
   return (

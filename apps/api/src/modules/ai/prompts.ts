@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { categoryLabel, formatBrl } from '../../core/format/labels';
 import { AiRequest } from './ai.provider';
 
 export interface BuiltPrompt {
@@ -23,10 +24,10 @@ export function buildPrompt(request: AiRequest): BuiltPrompt {
       user: [
         'Redija a minuta de notificação sobre a ocorrência abaixo.',
         '<fatos>',
-        `Contrato: ${f.contract.code} (${f.contract.category}, regional ${f.contract.regional})`,
+        `Contrato: ${f.contract.code} (${categoryLabel(f.contract.category)}, regional ${f.contract.regional})`,
         `Ocorrência: ${f.exception.title}`,
         `Resumo: ${f.exception.summary}`,
-        `Impacto (centavos): ${f.exception.impactCents}`,
+        `Impacto financeiro: ${formatBrl(f.exception.impactCents)}`,
         'Memória de cálculo:',
         ...f.calcMemory.map((s) => `- ${s.label}: ${s.value}`),
         f.clause ? `Cláusula literal (${f.clause.ref}, ${f.clause.fileName}): ${f.clause.text}` : 'Cláusula literal: não localizada',
@@ -40,7 +41,7 @@ export function buildPrompt(request: AiRequest): BuiltPrompt {
     user: [
       `Pergunta: ${request.question}`,
       '<fatos>',
-      `Contrato: ${f.contract.code} (${f.contract.category}, regional ${f.contract.regional})`,
+      `Contrato: ${f.contract.code} (${categoryLabel(f.contract.category)}, regional ${f.contract.regional})`,
       ...f.summary,
       ...f.clauses.map((c) => `Cláusula (${c.ref}${c.title ? `, ${c.title}` : ''}, ${c.fileName}): ${c.text}`),
       ...f.openExceptions.map((e) => `Exceção aberta: ${e.title}. ${e.summary}`),

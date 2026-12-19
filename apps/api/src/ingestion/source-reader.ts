@@ -3,7 +3,8 @@ import { Movement } from '../core/balance/balance';
 import { Measurement } from '../core/balance/reconciliation';
 import { findAddendumEffect } from '../core/parsing/addendum-dates';
 import { dbDateToIso } from '../core/parsing/dates';
-import { formatBrl, toCents } from '../core/parsing/money';
+import { formatBrl } from '../core/format/labels';
+import { toCents } from '../core/parsing/money';
 import { AuditInput } from '../core/rules/context';
 import { IsoDate } from '../core/types';
 

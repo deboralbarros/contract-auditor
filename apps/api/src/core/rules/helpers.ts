@@ -1,6 +1,6 @@
 import { signedCents, signedQty } from '../balance/balance';
 import { formatBrDate } from '../parsing/dates';
-import { formatBrl } from '../parsing/money';
+import { formatBrl } from '../format/labels';
 import { Cents, IsoDate } from '../types';
 import { RuleContext } from './types';
 

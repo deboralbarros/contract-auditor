@@ -40,7 +40,7 @@ export function parseLegalNotes(text: string | null | undefined): ParsedLegalNot
         result.issues.push({
           code: 'SUSPENSION_UNPARSED',
           field: 'ds_obs_juridica',
-          message: `Suspension mentioned without a parseable date range: "${sentence.trim()}"`,
+          message: `Suspensão mencionada sem um período de datas interpretável: "${sentence.trim()}"`,
         });
     }
   }
@@ -54,7 +54,7 @@ export function parseLegalNotes(text: string | null | undefined): ParsedLegalNot
       result.issues.push({
         code: 'TERMINATION_UNPARSED',
         field: 'ds_obs_juridica',
-        message: `Early termination mentioned without a parseable cut-off date: "${text.trim()}"`,
+        message: `Encerramento antecipado mencionado sem uma data de corte interpretável: "${text.trim()}"`,
       });
   }
   return result;

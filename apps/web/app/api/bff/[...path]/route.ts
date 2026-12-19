@@ -11,9 +11,9 @@ const ALLOWED = new Set(['exceptions', 'contracts']);
 
 async function forward(req: Request, ctx: { params: Promise<{ path: string[] }> }): Promise<Response> {
   const { path } = await ctx.params;
-  if (!ALLOWED.has(path[0])) return Response.json({ message: 'Not found' }, { status: 404 });
+  if (!ALLOWED.has(path[0])) return Response.json({ message: 'Recurso não encontrado' }, { status: 404 });
   const t = (await cookies()).get(TOKEN_COOKIE)?.value;
-  if (!t) return Response.json({ message: 'Unauthorized' }, { status: 401 });
+  if (!t) return Response.json({ message: 'Sessão ausente: entre novamente' }, { status: 401 });
 
   const url = new URL(req.url);
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD';

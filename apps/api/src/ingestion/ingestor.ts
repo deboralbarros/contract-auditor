@@ -4,7 +4,7 @@ import { Prisma, PrismaClient } from '../generated/audit/client';
 import { AuditEngine } from '../core/rules/engine';
 import { buildRuleContext } from '../core/rules/context';
 import { Finding } from '../core/rules/types';
-import { formatBrl } from '../core/parsing/money';
+import { formatBrl } from '../core/format/labels';
 import { segmentClauses } from '../core/parsing/clauses';
 import { buildTimelineEvents } from '../core/timeline/timeline-events';
 import { IsoDate } from '../core/types';

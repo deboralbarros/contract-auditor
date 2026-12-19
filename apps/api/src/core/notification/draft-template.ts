@@ -1,4 +1,4 @@
-import { formatBrl } from '../parsing/money';
+import { categoryLabel, formatBrl } from '../format/labels';
 
 export interface DraftFacts {
   contract: { code: string; category: string; regional: string };
@@ -22,7 +22,7 @@ export function renderNotificationDraft(facts: DraftFacts, options: { withoutAi:
     '',
     'Prezados,',
     '',
-    `Na auditoria do contrato ${contract.code} (categoria ${contract.category}, regional ${contract.regional}) foi identificada a seguinte ocorrência: ${exception.title}.`,
+    `Na auditoria do contrato ${contract.code} (categoria ${categoryLabel(contract.category)}, regional ${contract.regional}) foi identificada a seguinte ocorrência: ${exception.title}.`,
     '',
     exception.summary,
     '',

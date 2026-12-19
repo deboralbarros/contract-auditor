@@ -1,5 +1,5 @@
 import { addDays, formatBrDate } from '../parsing/dates';
-import { formatBrl } from '../parsing/money';
+import { formatBrl } from '../format/labels';
 import { PriceVersion } from '../pricing/price-versions';
 import { Cents, IsoDate } from '../types';
 import { ContractTerms } from './contract-terms';

@@ -1,4 +1,4 @@
-import { addDays } from '../parsing/dates';
+import { addDays, formatBrDate } from '../parsing/dates';
 import { Cents, DataIssue, IsoDate } from '../types';
 
 export interface RawPriceRow {
@@ -36,7 +36,7 @@ export function resolvePriceVersions(rows: RawPriceRow[]): { versions: PriceVers
     for (const row of sorted) {
       const last = chain[chain.length - 1];
       if (last && last.startDate === row.startDate) {
-        issues.push({ code: 'PRICE_DUPLICATE_START', field: item, message: `Item ${item} has two prices starting ${row.startDate}; addendum ${row.addendumNo} wins` });
+        issues.push({ code: 'PRICE_DUPLICATE_START', field: item, message: `Item ${item} tem dois preços com início em ${formatBrDate(row.startDate)}; prevalece o do aditivo ${row.addendumNo}` });
         chain[chain.length - 1] = row;
       } else chain.push(row);
     }
@@ -47,9 +47,9 @@ export function resolvePriceVersions(rows: RawPriceRow[]): { versions: PriceVers
         const dayBefore = addDays(next.startDate, -1);
         validTo = dayBefore;
         if (row.endDate && row.endDate > dayBefore)
-          issues.push({ code: 'PRICE_OVERLAP', field: item, message: `Item ${item}: price from ${row.startDate} ends ${row.endDate}, overlapping next version ${next.startDate}` });
+          issues.push({ code: 'PRICE_OVERLAP', field: item, message: `Item ${item}: o preço vigente desde ${formatBrDate(row.startDate)} termina em ${formatBrDate(row.endDate)}, mas se sobrepõe à versão seguinte, que começa em ${formatBrDate(next.startDate)}` });
         else if (row.endDate && row.endDate < dayBefore) {
-          issues.push({ code: 'PRICE_GAP', field: item, message: `Item ${item}: no price between ${row.endDate} and ${next.startDate}` });
+          issues.push({ code: 'PRICE_GAP', field: item, message: `Item ${item}: sem preço entre ${formatBrDate(row.endDate)} e ${formatBrDate(next.startDate)}` });
           validTo = row.endDate;
         }
       } else validTo = row.endDate;

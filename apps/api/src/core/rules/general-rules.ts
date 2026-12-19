@@ -22,6 +22,15 @@ export const RULE = {
   ADDENDUM_LIMIT_EXCEEDED: 'ADDENDUM_LIMIT_EXCEEDED',
 } as const;
 
+const ISSUE_LABEL: Record<string, string> = {
+  INVALID_DATE: 'Data inválida ou ausente',
+  SUSPENSION_UNPARSED: 'Suspensão mencionada sem período interpretável',
+  TERMINATION_UNPARSED: 'Encerramento antecipado sem data de corte interpretável',
+  PRICE_OVERLAP: 'Versões de preço sobrepostas',
+  PRICE_GAP: 'Lacuna entre versões de preço',
+  PRICE_DUPLICATE_START: 'Dois preços com o mesmo início',
+};
+
 const dataQuality: AuditRule = {
   code: RULE.DATA_INVALID,
   description: 'Source data that cannot be interpreted deterministically (invalid dates, price chain anomalies, unparseable legal text).',
@@ -41,7 +50,7 @@ const dataQuality: AuditRule = {
         impactCents: 0,
         calcMemory: [
           { label: 'Campo de origem', value: issue.field },
-          { label: 'Ocorrência', value: issue.code },
+          { label: 'Ocorrência', value: ISSUE_LABEL[issue.code] ?? issue.code },
           { label: 'Tratamento', value: 'O sistema não presume valores: os cálculos dependentes ficam pendentes até a decisão humana.' },
         ],
         clauseTopic: review ? (issue.code === 'SUSPENSION_UNPARSED' ? 'SUSPENSION' : 'TERMINATION') : 'TERM',
