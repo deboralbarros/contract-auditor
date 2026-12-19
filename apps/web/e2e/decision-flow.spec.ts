@@ -11,7 +11,7 @@ const forgedToken = () => {
 const login = async (page: Page, email: string) => {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill('senha123');
+  await page.getByLabel('Senha', { exact: true }).fill('senha123');
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/exceptions$/);
 };
