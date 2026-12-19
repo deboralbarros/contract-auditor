@@ -87,18 +87,22 @@ Tipos das tabelas de origem: após mudar o DDL, `npm run api -- db:pull`.
 | `npm test` (API + componentes do front) | suíte de unidade (regras e parsing puros), HTTP com banco real (isolamento de **todas** as rotas), ingestão, concorrência, resiliência da IA, contrato OpenAPI e higiene de segredos; no front, testes de componente (Vitest + Testing Library) do Select, do modal de rejeição e da linha do tempo | banco no ar + migrações |
 | `npm run test:e2e` | e2e com Playwright: login, abrir exceção, rejeitar com motivo, aprovar como gestor, 409 ao repetir, Q&A, componente Select | banco no ar, Google Chrome instalado |
 
+Os testes da API usam Postgres real (`docker compose up -d db`) e criam e removem as próprias fixtures. Já decisões tomadas à mão, na API ou no cockpit, alteram a demonstração; `docker compose down -v` volta ao estado inicial.
+
 O Playwright **não toca nos dados de demonstração**: clona o banco para `auditor_e2e`, sobe uma API (:3101) e um web (:3211) próprios apontando para o clone e o apaga ao fim. Os testes de API são herméticos: o setup do Jest força `GEMINI_MODE=mock` e zera a chave, qualquer que seja o seu `.env`.
 
 ## Limites do que foi verificado
 
-- **Docker:** a stack (`db` → `init` → `api` → `web`) foi validada do zero em **modo mock** (`GEMINI_MODE=mock`). O modo real não foi validado dentro do contêiner.
-- **Gemini:** o adaptador foi exercitado contra a API real com o modelo `gemini-3.5-flash-lite` (minuta em streaming e Q&A), fora do Docker e com chave só no `.env` local. Os testes automatizados usam sempre o mock.
+- **Docker:** a stack (`db` → `init` → `api` → `web`) foi validada do zero em modo mock (`GEMINI_MODE=mock`).
+- **Gemini:** o Gemini real foi validado também dentro do Docker (minuta em streaming e Q&A), com o modelo padrão `gemini-3.5-flash-lite` e a chave só no `.env` local. Os testes automatizados usam sempre o mock.
 - **Playwright:** exige o **Google Chrome instalado** (`channel: 'chrome'` em `apps/web/playwright.config.ts`). Para usar outro navegador, rode `npx playwright install chromium` e troque `channel` por `undefined` na configuração (ou defina `PW_CHANNEL` com outro canal, como `msedge`).
-- **Interface:** não há testes de componente isolados; a interface é coberta pelo e2e. A largura estreita foi conferida só de forma visual.
+- **Interface:** os componentes de interação têm testes isolados (Select, modal de rejeição, linha do tempo) e o fluxo crítico é coberto pelo e2e. A largura estreita foi conferida só de forma visual.
 
 ## IA (Gemini)
 
 `GEMINI_MODE=mock` (padrão) não usa rede nem chave: determinístico, simula ~5,5 s de latência na minuta e injeta falhas (`GEMINI_MOCK_FAILURE=error|timeout|midstream`) para ver o fallback. Para o Gemini real, **só no seu `.env` local** (ignorado pelo git):
+
+A simulação de latência de 5 a 6 s existe **só no modo mock**; no modo real vale a latência verdadeira do provedor. Em nenhum dos dois os dados financeiros esperam a IA: a minuta chega por streaming, em componente independente.
 
 ```
 GEMINI_MODE=real

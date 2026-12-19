@@ -42,7 +42,7 @@ Resumo dos principais prompts dados à IA (Claude Code) e dos ajustes manuais fe
 
 ## 4. O que não foi verificado
 
-O Docker foi validado em modo mock; o modo real foi validado fora do container. O Playwright depende do Google Chrome instalado. Não há testes unitários de componentes no front.
+A stack do Docker foi validada do zero em modo mock, e o Gemini real foi validado também dentro do Docker. O Playwright depende do Google Chrome instalado. A largura estreita foi conferida só visualmente.
 
 ## Redesign visual do front
 

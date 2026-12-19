@@ -19,7 +19,7 @@ As tabelas de origem simulam sistemas legados; modelá-las com `prisma migrate` 
 
 ## 4. Limitações conhecidas
 - **Data de efeito dos aditivos.** A origem guarda os aditivos financeiros sem data. Quando o texto do aditivo a declara ("com efeitos retroativos a…", "a partir de…"), o parser a usa e o saldo respeita o teto vigente em cada lançamento. Quando o texto não informa (hoje `CT-2024-0106` e `0107`), o aditivo vale desde o início e aparece como "data de efeito não informada, requer revisão humana"; só nesse caso, faturamento acima do teto antes da formalização não é detectado. Data inválida, conflitante ou anterior ao contrato não é presumida, e o `dt_upload` do GED nunca é data de efeito.
-- **Não verificado em modo real dentro do Docker.** O Docker foi validado em modo mock; o Gemini real foi exercitado fora do contêiner.
+- **Latência da IA.** A simulação de 5 a 6 s existe só no modo mock; no real vale a latência verdadeira do provedor, e os dados financeiros não esperam a IA em nenhum dos dois.
 
 ## 5. Concorrência
 Lock otimista (`UPDATE … WHERE status='OPEN' AND version=?`; quem perde recebe 409) e `UNIQUE(Decision.exceptionId)` no banco, na mesma transação do log de auditoria. A ingestão usa advisory lock por contrato e upsert por `dedupeKey`: rodar duas vezes não duplica nem sobrescreve decisão humana.
