@@ -1,9 +1,17 @@
 {
   "name": "contract-auditor",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "api": "npm run -w apps/api",
     "web": "npm run -w apps/web"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "typescript": "5.9.3"
   }
 }

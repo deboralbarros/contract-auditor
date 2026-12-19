@@ -23,3 +23,15 @@ Ajustes decididos por mim sobre o plano proposto:
 **Prompt:** validar cedo que o SSE chega em tempo real através do proxy do Next.
 **Resultado:** spike com endpoint `@Sse` no Nest e route handler no Next que repassa o `body` sem buffer. Medido com `curl -N` em `next dev` e em `next build && next start` com `Accept-Encoding: gzip`: os chunks chegam com 1s de intervalo, sem compressão nem buffering. O spike será removido quando o SSE real da minuta existir.
 **Ajustes manuais:** portas 3000 e 3100 já estavam ocupadas na minha máquina, então o web usa `WEB_PORT` (padrão 3210). O Next gerou um `AGENTS.md` sozinho, que removi.
+
+## 5. Tipos das tabelas de origem via `prisma db pull` e fixação do TypeScript
+**Prompt:** manter o SQL de `db/source`, mas gerar os tipos das tabelas `src` com `prisma db pull` (multiSchema) para a ingestão ler com tipos, sem `$queryRaw` solto. Verificar a compatibilidade do TypeScript 6.0 com Nest, ts-jest e Prisma e, havendo qualquer atrito, fixar o TypeScript 5.x.
+**Decisão (minha, registrada aqui):**
+- O SQL em `db/source` continua sendo a fonte da verdade da origem. O `db pull` apenas lê o banco e gera `prisma/source/schema.prisma`. O client gerado fica fora do git e é regerado antes de build e testes.
+- Dois schemas Prisma separados: `source` (introspectado, nunca migrado, somente leitura) e `audit` (modelo próprio, com migrations). Assim o `migrate` não tenta gerenciar tabelas da origem.
+- Prisma 7.10.1 (a tag `latest` do npm é um release candidate 8.x, descartado).
+**Compatibilidade TS 6.0.3:** build do Nest, `tsc`, ts-jest e client do Prisma funcionaram, mas houve um atrito: o TS 6 não inclui mais `@types/node` automaticamente (`Cannot find name 'process'`) e foi preciso declarar `types` no tsconfig. Pela regra definida, **fixei o TypeScript 5.9.3** (devDependency e `overrides` na raiz, para existir uma única versão no monorepo). Build, `tsc` e testes foram reexecutados com sucesso.
+
+## 6. Spike do SSE e troca para npm workspaces (registro retroativo)
+- **SSE:** o spike descrito na seção 4 foi feito com um endpoint `@Sse` no Nest e um route handler no Next sem buffer, medido com `curl -N` em dev e em produção com gzip. Será removido quando o SSE real da minuta existir.
+- **npm workspaces:** o plano previa pnpm, mas o `pnpm` não está instalado na minha máquina. Troquei para npm workspaces para não adicionar uma ferramenta só para isso.

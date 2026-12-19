@@ -1,0 +1,76 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/source"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["src"]
+}
+
+model tb_anexos_ged {
+  id_anexo              Int      @id @default(autoincrement())
+  cd_contrato           String   @db.VarChar(20)
+  tp_documento          String   @db.VarChar(30)
+  nm_arquivo            String   @db.VarChar(120)
+  dt_upload             DateTime @db.Date
+  conteudo_extraido_txt String
+
+  @@schema("src")
+}
+
+model tb_contratos_mestre {
+  cd_contrato        String   @id @db.VarChar(20)
+  cd_categoria       String   @db.VarChar(30)
+  cd_regional        String   @db.VarChar(20)
+  dt_inicio_orig     String
+  dt_fim_orig        String
+  dt_prorrogacao_fim String?
+  vl_teto_inicial    Decimal  @db.Decimal(14, 2)
+  vl_aditivo_1       Decimal? @db.Decimal(14, 2)
+  vl_aditivo_2       Decimal? @db.Decimal(14, 2)
+  vl_saldo_calculado Decimal? @db.Decimal(14, 2)
+  ds_obs_juridica    String?
+
+  @@schema("src")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model tb_faturas_sap {
+  id_linha            Int      @id @default(autoincrement())
+  nr_doc_miro         String   @db.VarChar(20)
+  cd_contrato         String   @db.VarChar(20)
+  id_boletim_ref      Int?
+  tp_movimento        String   @db.VarChar(10)
+  dt_emissao_nf       DateTime @db.Date
+  qtd_faturada        Decimal  @db.Decimal(14, 2)
+  vl_unitario_cobrado Decimal  @db.Decimal(14, 2)
+  vl_total_movimento  Decimal  @db.Decimal(14, 2)
+
+  @@schema("src")
+}
+
+model tb_itens_lpu_origem {
+  id_seq             Int       @id @default(autoincrement())
+  cd_contrato        String    @db.VarChar(20)
+  cd_item_servico    String    @db.VarChar(20)
+  vl_unitario        Decimal   @db.Decimal(14, 2)
+  dt_inicio_vigencia DateTime  @db.Date
+  dt_fim_vigencia    DateTime? @db.Date
+  nr_aditivo_origem  Int       @default(0)
+
+  @@schema("src")
+}
+
+model tb_medicoes_campo {
+  id_boletim          Int      @id
+  cd_contrato         String   @db.VarChar(20)
+  cd_item_servico     String   @db.VarChar(20)
+  dt_execucao_servico DateTime @db.Date
+  dt_aprovacao_campo  DateTime @db.Date
+  qtd_medida          Decimal  @db.Decimal(14, 2)
+  pct_sla_atingido    Decimal  @db.Decimal(5, 2)
+
+  @@schema("src")
+}
