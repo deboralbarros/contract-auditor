@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { subject } from '@casl/ability';
 import { centsOf } from '../../common/money';
 import { AbilityFactory } from '../../auth/abilities';
@@ -14,7 +14,7 @@ import { coversDate, stateAt } from '../../core/timeline/state-at';
 import { Prisma } from '../../generated/audit/client';
 import { AuditDb } from '../../infra/audit-db';
 import { appConfig } from '../../infra/config';
-import { AI_PROVIDER, AiProvider } from '../ai/ai.provider';
+import { AiGateway } from '../ai/ai.gateway';
 import { AskResponseDto, ContractTimelineDto } from './dto/contracts.dto';
 
 const iso = (d: Date | null): string | null => (d ? dbDateToIso(d) : null);
@@ -24,7 +24,7 @@ export class ContractsService {
   constructor(
     private readonly db: AuditDb,
     private readonly abilities: AbilityFactory,
-    @Inject(AI_PROVIDER) private readonly ai: AiProvider,
+    private readonly ai: AiGateway,
   ) {}
 
   async timeline(user: AuthUser, code: string, at?: string): Promise<ContractTimelineDto> {
@@ -90,10 +90,11 @@ export class ContractsService {
       `Teto efetivo: ${formatBrl(centsOf(c.ceilingCents))}.`,
     ];
 
-    let answer = '';
+    let answer: string;
     try {
-      for await (const chunk of this.ai.generate({ task: 'ASK', question, facts: { contract: { code: c.code, category: c.category, regional: c.regional }, summary, clauses, openExceptions: c.exceptions } })) answer += chunk;
+      answer = await this.ai.complete({ task: 'ASK', question, facts: { contract: { code: c.code, category: c.category, regional: c.regional }, summary, clauses, openExceptions: c.exceptions } });
     } catch {
+      // A question has no safe deterministic substitute: tell the user plainly. Nothing else in the app is affected.
       throw new ServiceUnavailableException('O assistente está indisponível no momento. Tente novamente.');
     }
 
@@ -101,8 +102,8 @@ export class ContractsService {
       answer,
       sources: clauses.map((s) => ({ documentId: s.documentId, fileName: s.fileName, ref: s.ref, title: s.title, text: s.text })),
       generatedByAi: true,
-      mode: this.ai.mode,
-      model: this.ai.model,
+      mode: this.ai.provider.mode,
+      model: this.ai.provider.model,
       disclaimer: 'Resposta gerada por IA a partir das cláusulas acima. Não substitui parecer jurídico.',
     };
   }
