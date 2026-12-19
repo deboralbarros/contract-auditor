@@ -1,3 +1,18 @@
+# `docker compose up --build` brings up everything: database (seeded), one-shot migrate + ingest, API and cockpit.
+# Changing db/source/*.sql only takes effect on a fresh volume: `docker compose down -v`.
+x-api-env: &api-env
+  SOURCE_DATABASE_URL: postgresql://app:app@db:5432/auditor
+  AUDIT_DATABASE_URL: postgresql://app:app@db:5432/auditor
+  # Local-demo default only. Set a real JWT_SECRET in your .env for anything else.
+  JWT_SECRET: ${JWT_SECRET:-compose-local-demo-secret-not-for-production}
+  JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+  AUDIT_TODAY: ${AUDIT_TODAY:-}
+  GEMINI_MODE: ${GEMINI_MODE:-mock}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+  GEMINI_MOCK_LATENCY_MS: ${GEMINI_MOCK_LATENCY_MS:-5500}
+  GEMINI_MOCK_FAILURE: ${GEMINI_MOCK_FAILURE:-none}
+
 services:
   db:
     image: postgres:16-alpine
@@ -15,6 +30,41 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  # Runs once: applies the audit schema migrations and ingests the source data (idempotent, safe to re-run).
+  init:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: contract-auditor-api
+    command: ["sh", "-c", "npx prisma migrate deploy --config prisma/audit.config.ts && node dist/cli/ingest.js"]
+    environment: *api-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    image: contract-auditor-api
+    environment:
+      <<: *api-env
+      API_PORT: "3001"
+    ports:
+      - "${API_PORT:-3001}:3001"
+    depends_on:
+      init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    environment:
+      API_URL: http://api:3001
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    ports:
+      - "${WEB_PORT:-3210}:3210"
+    depends_on:
+      api: { condition: service_healthy }
 
 volumes:
   pgdata:

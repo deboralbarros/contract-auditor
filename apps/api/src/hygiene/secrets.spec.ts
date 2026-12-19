@@ -40,7 +40,7 @@ d('repository hygiene (secrets)', () => {
     const text = readFileSync(resolve(root, '.env.example'), 'utf8');
     expect(/^GEMINI_API_KEY=$/m.test(text)).toBe(true);
     for (const [, re] of SECRET_PATTERNS) expect(text.match(re) ?? []).toEqual([]);
-    expect(text).not.toMatch(/JWT_SECRET=(?!change-me).+/);
+    expect(text).toMatch(/^JWT_SECRET=$/m);
   });
 
   it('no tracked file contains a real-looking secret', () => {

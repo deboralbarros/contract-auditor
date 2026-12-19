@@ -14,7 +14,7 @@ export async function login(_prev: { error?: string } | undefined, form: FormDat
   if (res.status === 401) return { error: 'E-mail ou senha inválidos.' };
   if (!res.ok) return { error: 'Não foi possível entrar.' };
   const { accessToken } = (await res.json()) as { accessToken: string };
-  (await cookies()).set(TOKEN_COOKIE, accessToken, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 8 });
+  (await cookies()).set(TOKEN_COOKIE, accessToken, { httpOnly: true, sameSite: 'lax', secure: process.env.COOKIE_SECURE === 'true', path: '/', maxAge: 60 * 60 * 8 });
   redirect('/exceptions');
 }
 

@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import { createDefaultEngine } from '../core/rules/engine';
 import { createAuditClient } from '../infra/audit-client';
 import { createSourceClient } from '../infra/source-client';
+import { appConfig } from '../infra/config';
 import { Ingestor } from '../ingestion/ingestor';
 import { seedUsers } from '../ingestion/seed-users';
 import { SourceReader } from '../ingestion/source-reader';
@@ -11,7 +12,7 @@ import { SourceReader } from '../ingestion/source-reader';
 async function main() {
   const source = createSourceClient();
   const audit = createAuditClient();
-  const today = process.env.AUDIT_TODAY ?? new Date().toISOString().slice(0, 10);
+  const today = appConfig().today();
   try {
     await seedUsers(audit);
     const summaries = await new Ingestor(new SourceReader(source), audit, createDefaultEngine()).runAll(today);
