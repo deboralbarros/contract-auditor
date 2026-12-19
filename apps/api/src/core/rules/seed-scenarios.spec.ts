@@ -1,5 +1,6 @@
 import { createSourceClient } from '../../infra/source-client';
 import { SourceReader } from '../../ingestion/source-reader';
+import { parseAddendumEffect } from '../parsing/addendum-dates';
 import { buildRuleContext } from './context';
 import { createDefaultEngine } from './engine';
 
@@ -97,5 +98,29 @@ describe('seed scenarios', () => {
     const a = await audit('CT-2024-0106');
     const b = await audit('CT-2024-0106');
     expect(b.findings).toEqual(a.findings);
+  });
+
+  describe('addendum effect dates read from the document text', () => {
+    it('0101 states its effect date in the text (retroactive to 01/09/2025); there is no financial addendum to place', async () => {
+      const docs = await reader.loadDocuments('CT-2024-0101');
+      const text = docs.find((d) => d.type === 'ADITIVO')!.content;
+      expect(parseAddendumEffect(text)).toMatchObject({ status: 'STATED', date: '2025-09-01' });
+      expect((await audit('CT-2024-0101')).ctx.terms.addenda).toEqual([]);
+    });
+
+    it('0106 and 0107 texts state no date: assumed from the start, flagged for review, same findings as before', async () => {
+      const a = await audit('CT-2024-0106');
+      expect(a.ctx.terms.addenda).toEqual([expect.objectContaining({ n: 1, effectiveFrom: null, dateBasis: 'ASSUMED_FROM_START', review: 'NOT_STATED' })]);
+      expect(a.ctx.terms.ceilingCents).toBe(35000000);
+      const b = await audit('CT-2024-0107');
+      expect(b.ctx.terms.addenda.map((x) => [x.n, x.dateBasis, x.review])).toEqual([[1, 'ASSUMED_FROM_START', 'NOT_STATED'], [2, 'ASSUMED_FROM_START', 'NOT_STATED']]);
+      expect(codes(b.findings)).toEqual(codes((await audit('CT-2024-0107')).findings));
+    });
+
+    it('0109 (no addenda) still yields no exception', async () => {
+      const { ctx, findings } = await audit('CT-2025-0109');
+      expect(ctx.terms.addenda).toEqual([]);
+      expect(findings).toEqual([]);
+    });
   });
 });

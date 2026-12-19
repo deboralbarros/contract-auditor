@@ -1,8 +1,9 @@
 import { PrismaClient } from '../generated/source/client';
 import { Movement } from '../core/balance/balance';
 import { Measurement } from '../core/balance/reconciliation';
+import { findAddendumEffect } from '../core/parsing/addendum-dates';
 import { dbDateToIso } from '../core/parsing/dates';
-import { toCents } from '../core/parsing/money';
+import { formatBrl, toCents } from '../core/parsing/money';
 import { AuditInput } from '../core/rules/context';
 import { IsoDate } from '../core/types';
 
@@ -29,12 +30,16 @@ export class SourceReader {
   }
 
   async loadAuditInput(code: string, today: IsoDate): Promise<AuditInput> {
-    const [c, prices, bulletins, invoices] = await Promise.all([
+    const [c, prices, bulletins, invoices, docs] = await Promise.all([
       this.prisma.tb_contratos_mestre.findUniqueOrThrow({ where: { cd_contrato: code } }),
       this.prisma.tb_itens_lpu_origem.findMany({ where: { cd_contrato: code } }),
       this.prisma.tb_medicoes_campo.findMany({ where: { cd_contrato: code } }),
       this.prisma.tb_faturas_sap.findMany({ where: { cd_contrato: code } }),
+      this.loadDocuments(code),
     ]);
+    const effectOf = (cents: number | null) => (cents ? findAddendumEffect(docs, formatBrl(cents)) : undefined);
+    const a1 = c.vl_aditivo_1 == null ? null : toCents(c.vl_aditivo_1);
+    const a2 = c.vl_aditivo_2 == null ? null : toCents(c.vl_aditivo_2);
     return {
       today,
       contract: {
@@ -45,8 +50,10 @@ export class SourceReader {
         endText: c.dt_fim_orig,
         extensionEndText: c.dt_prorrogacao_fim,
         ceilingInitialCents: toCents(c.vl_teto_inicial),
-        addendum1Cents: c.vl_aditivo_1 == null ? null : toCents(c.vl_aditivo_1),
-        addendum2Cents: c.vl_aditivo_2 == null ? null : toCents(c.vl_aditivo_2),
+        addendum1Cents: a1,
+        addendum2Cents: a2,
+        addendum1Effect: effectOf(a1),
+        addendum2Effect: effectOf(a2),
         legalNotes: c.ds_obs_juridica,
       },
       priceRows: prices.map((p) => ({

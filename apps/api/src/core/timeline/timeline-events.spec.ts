@@ -42,4 +42,34 @@ describe('buildTimelineEvents', () => {
     const ev = buildTimelineEvents({ terms: t, addendum1Cents: 100, addendum2Cents: null, versions: [] });
     expect(ev.map((e) => e.type)).toEqual(['EXTENSION']); // no START, and addenda need a start to be placed
   });
+
+  describe('addendum effect date', () => {
+    const events = (effect: Parameters<typeof buildContractTerms>[0]['addendum1Effect']) =>
+      buildTimelineEvents({
+        terms: buildContractTerms(raw({ addendum1Cents: 5000000, extensionEndText: null, addendum1Effect: effect })),
+        addendum1Cents: 5000000, addendum2Cents: null, versions: [],
+      }).find((e) => e.type === 'ADDENDUM_VALUE')!;
+
+    it('stated date: the event is placed on that date and says where it came from', () => {
+      const e = events({ status: 'STATED', date: '2025-09-01', phrase: 'com efeitos retroativos a 01/09/2025' });
+      expect(e.effectiveFrom).toBe('2025-09-01');
+      expect(e.evidence).toMatchObject({ dateBasis: 'STATED_IN_TEXT', statedPhrase: 'com efeitos retroativos a 01/09/2025' });
+      expect(e.description).toContain('a partir de 01/09/2025');
+      expect(e.description).not.toContain('revisão humana');
+    });
+
+    it('no date: placed at the start, assumed and flagged for human review', () => {
+      const e = events({ status: 'NOT_STATED' });
+      expect(e.effectiveFrom).toBe('2024-03-01');
+      expect(e.evidence).toEqual({ dateBasis: 'ASSUMED_FROM_START' });
+      expect(e.description).toContain('Data de efeito não informada, requer revisão humana');
+    });
+
+    it('malformed text: nothing is presumed, the reason is kept for the reviewer', () => {
+      const e = events({ status: 'UNRELIABLE', reason: 'MALFORMED_DATE', phrase: 'a partir de 31/02/2025' });
+      expect(e.effectiveFrom).toBe('2024-03-01');
+      expect(e.evidence).toMatchObject({ dateBasis: 'ASSUMED_FROM_START', reviewReason: 'MALFORMED_DATE', statedPhrase: 'a partir de 31/02/2025' });
+      expect(e.description).toContain('data inválida');
+    });
+  });
 });

@@ -27,8 +27,9 @@ export interface TimelineInput {
 }
 
 /**
- * Consolidated legal timeline. Values are UI text (pt-BR). Financial addenda carry NO effective date in the source,
- * so they are placed at the contract start and flagged `dateBasis: ASSUMED_FROM_START` (see DECISIONS.md).
+ * Consolidated legal timeline. Values are UI text (pt-BR). Financial addenda carry NO effective date in the source
+ * columns: the date is read from the addendum text when it states one (`dateBasis: STATED_IN_TEXT`); otherwise the
+ * addendum is placed at the contract start and flagged `dateBasis: ASSUMED_FROM_START`, i.e. needs human review.
  */
 export function buildTimelineEvents(input: TimelineInput): TimelineEvent[] {
   const { terms } = input;
@@ -49,15 +50,26 @@ export function buildTimelineEvents(input: TimelineInput): TimelineEvent[] {
 
   ([[1, input.addendum1Cents], [2, input.addendum2Cents]] as const).forEach(([n, cents]) => {
     if (!cents || !terms.startDate) return;
+    const term = terms.addenda.find((a) => a.n === n);
+    const stated = term?.dateBasis === 'STATED_IN_TEXT' && term.effectiveFrom;
+    const reason = term?.review === 'MALFORMED_DATE' ? ' O texto traz uma data inválida.' : term?.review === 'CONFLICTING_DATES' ? ' O texto traz datas conflitantes.' : term?.review === 'BEFORE_CONTRACT_START' ? ' A data declarada é anterior ao início do contrato.' : '';
     out.push({
       type: 'ADDENDUM_VALUE',
-      effectiveFrom: terms.startDate,
+      effectiveFrom: stated ? term.effectiveFrom! : terms.startDate,
       effectiveTo: null,
       title: `Aditivo financeiro ${n}`,
-      description: `Acréscimo de ${formatBrl(cents)} ao teto. A origem não informa a data de efeito; considerado vigente desde o início.`,
+      description: stated
+        ? `Acréscimo de ${formatBrl(cents)} ao teto, com efeitos a partir de ${d(term.effectiveFrom!)} (data declarada no texto do aditivo).`
+        : `Acréscimo de ${formatBrl(cents)} ao teto. Data de efeito não informada, requer revisão humana; considerado vigente desde o início.${reason}`,
       amountCents: cents,
       source: `tb_contratos_mestre.vl_aditivo_${n}`,
-      evidence: { dateBasis: 'ASSUMED_FROM_START', ...(input.addendumEvidence?.(cents) ?? {}) },
+      // NOT_STATED keeps the original evidence shape; ASSUMED_FROM_START always means "needs human review".
+      evidence: {
+        dateBasis: stated ? 'STATED_IN_TEXT' : 'ASSUMED_FROM_START',
+        ...(stated ? { statedPhrase: term!.statedPhrase } : {}),
+        ...(!stated && term && term.review !== 'NOT_STATED' ? { reviewReason: term.review, ...(term.statedPhrase ? { statedPhrase: term.statedPhrase } : {}) } : {}),
+        ...(input.addendumEvidence?.(cents) ?? {}),
+      },
     });
   });
 
