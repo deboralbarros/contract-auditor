@@ -43,3 +43,12 @@ Resumo dos principais prompts dados à IA (Claude Code) e dos ajustes manuais fe
 ## 4. O que não foi verificado
 
 O Docker foi validado em modo mock; o modo real foi validado fora do container. O Playwright depende do Google Chrome instalado. Não há testes unitários de componentes no front.
+
+## Redesign visual do front
+
+- **Pedido:** redesign completo de `apps/web` com tom de ferramenta corporativa de auditoria, só apresentação (CSS, layout, componentes visuais), sem tocar em lógica, rotas, BFF, cálculos ou RBAC.
+- **Resultado:** tokens CSS (cor, espaço, raio, sombra) em `app/styles/base.css`, um arquivo de estilos por tela (login, fila, workspace, linha do tempo, contrato), barra superior fixa, severidade e status com símbolo e rótulo (não só cor), selo "IA" nas respostas e "Gerado sem IA" destacado na minuta de fallback.
+- **Login:** painel dividido, sem credenciais, dicas ou e-mail de exemplo na tela; botão mostrar/ocultar senha, erro genérico e estado de carregamento. Os usuários de teste ficam só no README.
+- **Dependências:** nenhuma nova. Fonte do sistema e símbolos Unicode, sem biblioteca de ícones.
+- **Ajuste manual necessário:** um único seletor do Playwright (`getByLabel('Senha', { exact: true })`), porque o botão "Mostrar senha" também casava com "Senha". Nenhuma asserção foi alterada.
+- **Não verificado:** largura estreita real (a janela do navegador de automação não encolheu); apenas as regras `@media` foram escritas e revisadas.
