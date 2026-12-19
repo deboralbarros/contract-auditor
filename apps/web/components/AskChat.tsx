@@ -19,6 +19,10 @@ export function AskChat({ code }: { code: string }) {
     const idx = turns.length;
     setTurns((t) => [...t, { question }]);
     const res = await fetch(`/api/bff/contracts/${encodeURIComponent(code)}/ask`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question }) }).catch(() => null);
+    if (res?.status === 401) {
+      window.location.assign('/login');
+      return;
+    }
     let patch: Partial<Turn>;
     if (res?.ok) patch = await res.json();
     else if (res?.status === 503) patch = { error: 'A IA está indisponível no momento. Os dados do contrato continuam disponíveis; tente de novo em instantes.' };

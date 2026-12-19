@@ -73,7 +73,8 @@ export function DraftPanel({ exceptionId, canApprove }: { exceptionId: string; c
     if (res?.ok) {
       setApproved(true);
       router.refresh();
-    } else if (res?.status === 409) setMsg('Esta minuta já foi aprovada ou mudou. Recarregue a página.');
+    } else if (res?.status === 401) window.location.assign('/login');
+    else if (res?.status === 409) setMsg('Esta minuta já foi aprovada ou mudou. Recarregue a página.');
     else if (res?.status === 403) setMsg('Seu papel não permite aprovar minutas.');
     else setMsg('Não foi possível aprovar agora. Tente novamente.');
   }, [exceptionId, draftId, text, original, router]);

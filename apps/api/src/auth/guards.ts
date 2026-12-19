@@ -1,16 +1,23 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { AuditDb } from '../infra/audit-db';
 import { AbilityFactory } from './abilities';
 import { AuthUser } from './auth.types';
 import { IS_PUBLIC, REQUIRED_ABILITY } from './decorators';
 
-/** Global: every route needs a valid Bearer JWT unless marked @Public(). */
+/**
+ * Global: every route needs a valid Bearer JWT unless marked @Public().
+ * The database is the authority: the token only proves who the user is. Role, regional and name are read from the
+ * user row on every request, so a token outlives neither the user (deleted, or the database recreated: 401, not a
+ * foreign-key 500 later) nor a role change.
+ */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwt: JwtService,
     private readonly reflector: Reflector,
+    private readonly db: AuditDb,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -18,13 +25,16 @@ export class JwtAuthGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest();
     const [scheme, token] = (req.headers.authorization ?? '').split(' ');
     if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Token ausente');
+    let sub: string;
     try {
-      const p = await this.jwt.verifyAsync<{ sub: string; email: string; name: string; role: AuthUser['role']; regional: string | null }>(token);
-      req.user = { id: p.sub, email: p.email, name: p.name, role: p.role, regional: p.regional } satisfies AuthUser;
-      return true;
+      sub = (await this.jwt.verifyAsync<{ sub: string }>(token)).sub;
     } catch {
       throw new UnauthorizedException('Token inválido ou expirado');
     }
+    const user = await this.db.user.findUnique({ where: { id: sub } });
+    if (!user) throw new UnauthorizedException('Sessão inválida: entre novamente');
+    req.user = { id: user.id, email: user.email, name: user.name, role: user.role, regional: user.regional } satisfies AuthUser;
+    return true;
   }
 }
 

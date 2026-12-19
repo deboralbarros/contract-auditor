@@ -270,15 +270,15 @@ describe('healthy AI: streaming, caching and human approval', () => {
     await h.api().post(`/exceptions/${e.id}/draft/approve`).set(auth('manager')).send({ draftId: d.id }).expect(409);
   });
 
-  it('isolation and auth on the draft routes: 401 without token, 403 unknown role, 404 for another regional', async () => {
+  it('isolation and auth on the draft routes: 401 without token or for a user that does not exist, 404 for another regional', async () => {
     await h.api().get(`/exceptions/${freshEx.id}/draft/stream`).expect(401);
     await h.api().get(`/exceptions/${freshEx.id}/draft`).expect(401);
     await h.api().post(`/exceptions/${freshEx.id}/draft/approve`).send({ draftId: NIL }).expect(401);
-    const guest = await h.app.get(require('@nestjs/jwt').JwtService).signAsync({ sub: randomUUID(), email: 'g@e2e.local', name: 'g', role: 'GUEST', regional: 'SUL' });
+    const guest = await h.app.get(require('@nestjs/jwt').JwtService).signAsync({ sub: randomUUID(), email: 'g@e2e.local', name: 'g', role: 'REGIONAL_MANAGER', regional: 'SUL' });
     for (const [m, p, b] of [['get', `/exceptions/${freshEx.id}/draft/stream`, null], ['get', `/exceptions/${freshEx.id}/draft`, null], ['post', `/exceptions/${freshEx.id}/draft/approve`, { draftId: NIL }]] as const) {
       let r = h.api()[m](p).set('Authorization', `Bearer ${guest}`);
       if (b) r = r.send(b);
-      await r.expect(403);
+      await r.expect(401);
     }
     await h.api().get(`/exceptions/${freshEx.id}/draft/stream`).set(auth('neManager')).expect(404);
     await h.api().get(`/exceptions/${freshEx.id}/draft`).set(auth('neManager')).expect(404);

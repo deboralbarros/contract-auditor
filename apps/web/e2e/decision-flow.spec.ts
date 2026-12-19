@@ -1,4 +1,12 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { createHmac, randomUUID } from 'node:crypto';
+
+/** HS256 JWT signed with the e2e API secret (see playwright.config.ts), for a user id that is not in the database. */
+const forgedToken = () => {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const head = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: randomUUID(), email: 'x@e2e.local', name: 'x', role: 'REGIONAL_MANAGER', regional: 'SUL', exp: Math.floor(Date.now() / 1000) + 3600 })}`;
+  return `${head}.${createHmac('sha256', 'e2e-secret-not-for-production').update(head).digest('base64url')}`;
+};
 
 const login = async (page: Page, email: string) => {
   await page.goto('/login');
@@ -106,5 +114,16 @@ test.describe('decision flow', () => {
     await expect(page.locator('.turn .a')).toBeVisible({ timeout: 15_000 });
     await page.getByText(/cláusula\(s\) consultada\(s\)/).click();
     await expect(page.locator('blockquote.clause').first()).toContainText(/DA SUSPENSÃO/);
+  });
+
+  test('a valid token of a user that no longer exists (e.g. database recreated) goes back to login, not to an error', async ({ browser }) => {
+    const context = await browser.newContext();
+    await context.addCookies([{ name: 'ca_token', value: forgedToken(), url: 'http://localhost:3211' }]);
+    const page = await context.newPage();
+    await page.goto('/exceptions');
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+    const res = await page.request.post('/api/bff/exceptions/00000000-0000-4000-8000-000000000000/decision', { data: { outcome: 'APPROVED' } });
+    expect(res.status()).toBe(401);
   });
 });

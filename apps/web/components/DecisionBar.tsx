@@ -29,6 +29,10 @@ export function DecisionBar({ exceptionId, version, ruleCode, canApprove, canRej
       return;
     }
     const msg = res ? ((await res.json().catch(() => ({}))) as { message?: string }).message : undefined;
+    if (res?.status === 401) {
+      window.location.assign('/login'); // session no longer valid (expired, or the user no longer exists)
+      return;
+    }
     if (res?.status === 409) setError('Esta exceção já foi decidida ou mudou enquanto você a analisava. Atualize a página.');
     else if (res?.status === 403) setError('Seu papel não permite esta decisão.');
     else setError(msg ?? 'Não foi possível registrar a decisão. Tente novamente.');

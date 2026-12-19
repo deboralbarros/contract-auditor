@@ -78,8 +78,8 @@ beforeAll(async () => {
   await makeUser('neManager', 'REGIONAL_MANAGER', 'NORDESTE');
   await makeUser('corporate', 'CORPORATE_AUDITOR', null);
   await makeUser('orphan', 'REGIONAL_AUDITOR', null); // regional role without a regional: must see nothing
-  // Valid signature, role the system does not know: deny by default.
-  tokens.guest = await app.get(JwtService).signAsync({ sub: randomUUID(), email: 'g@e2e.local', name: 'g', role: 'GUEST', regional: 'SUL' });
+  // Valid signature, but the user does not exist (deleted, or the database was recreated after the token was issued).
+  tokens.ghost = await app.get(JwtService).signAsync({ sub: randomUUID(), email: 'g@e2e.local', name: 'g', role: 'REGIONAL_MANAGER', regional: 'SUL' });
 });
 
 afterAll(async () => {
@@ -117,9 +117,31 @@ describe('authentication (401)', () => {
   it('health is public', async () => api().get('/health').expect(200));
 });
 
-describe('deny by default (403): a valid token whose role has no abilities', () => {
-  it('every route answers 403, whatever the resource', async () => {
-    for (const r of allRoutes()) await call(r.method, r.path, 'guest', r.body).expect(403);
+describe('the database is the authority over the token', () => {
+  it('a validly signed token for a user that no longer exists is a 401 on every route (never a 500)', async () => {
+    for (const r of allRoutes()) await call(r.method, r.path, 'ghost', r.body).expect(401);
+    await api().get('/auth/me').set(as('ghost')).expect(401);
+  });
+  it('deciding with a token of a deleted user answers 401, not a foreign-key 500', async () => {
+    const u = await makeUser('soonGone', 'REGIONAL_MANAGER', 'SUL');
+    void u;
+    await db.user.delete({ where: { id: userIds[userIds.length - 1] } });
+    userIds.pop();
+    await api().post(`/exceptions/${sulEx.id}/decision`).set(as('soonGone')).send({ outcome: 'APPROVED' }).expect(401);
+    expect((await db.decision.count({ where: { exceptionId: sulEx.id } }))).toBe(0);
+  });
+  it('a role change takes effect immediately: a token issued to a manager stops approving once demoted', async () => {
+    await makeUser('demoted', 'REGIONAL_MANAGER', 'SUL');
+    const id = userIds[userIds.length - 1];
+    await db.user.update({ where: { id }, data: { role: 'REGIONAL_AUDITOR' } });
+    await api().post(`/exceptions/${sulEx.id}/decision`).set(as('demoted')).send({ outcome: 'APPROVED' }).expect(403);
+  });
+  it('a regional change takes effect immediately too', async () => {
+    await makeUser('moved', 'REGIONAL_AUDITOR', 'SUL');
+    const id = userIds[userIds.length - 1];
+    await db.user.update({ where: { id }, data: { regional: 'NORDESTE' } });
+    const res = await api().get('/exceptions?pageSize=100').set(as('moved')).expect(200);
+    expect(res.body.items.every((e: { regional: string }) => e.regional === 'NORDESTE')).toBe(true);
   });
 });
 
