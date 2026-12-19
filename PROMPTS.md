@@ -106,3 +106,15 @@ Ajustes decididos por mim sobre o plano proposto:
 **Verificado no navegador (build de produção):** login; lista com os 7 itens da SUL; workspace; streaming real pelo proxy (texto cresce de 309 a 1.167 caracteres em ~5 s); com `GEMINI_MOCK_FAILURE=error` a minuta vira o modelo com selo "Gerado sem IA" e as demais colunas seguem intactas.
 **Descobertas no caminho:** o `.env` da usuária passou a ter `GEMINI_MODE=real`, o que quebrou 4 testes que assumiam mock; o setup do Jest agora força mock. Com a chave real, o `gemini-2.5-flash` retornou 404 (desativado para contas novas); o padrão virou `gemini-3.5-flash-lite`, validado de ponta a ponta.
 **Ainda falta no cockpit:** página do contrato com Q&A, testes automatizados do front, polimento visual, Dockerfiles.
+
+## 14. Passos 8–9: página do contrato, Playwright, Docker e documentos finais
+**Prompt:** (1) página do contrato com linha do tempo e Q&A; (2) teste Playwright do fluxo de decisão (login, abrir exceção, rejeitar com motivo, aprovar como gestor, ver 409 ao repetir) sem sujar os dados de demonstração; (3) Dockerfiles e compose completo, de modo que `docker compose up` suba tudo já com a ingestão feita; (4) revisão final do README e do DECISIONS.md (máx. 2 páginas).
+**Resultado:**
+- `/contracts/[code]`: linha do tempo com seletor de competência e chat de Q&A (resposta de IA com selo, cláusulas consultadas literais, 503 mostrado como aviso local).
+- Playwright (4 testes, ~8 s): o banco é **clonado** para `auditor_e2e` (pg_dump), com API (:3101) e web (:3211) próprios; o clone é apagado no fim. Conferi depois: 0 decisões e nenhum banco extra no ambiente de demonstração. Usa o Chrome instalado (sem baixar navegador). O 409 é provado de dois jeitos: página "velha" clicando em Aprovar após outra pessoa decidir, e POST direto no BFF.
+- Docker: Dockerfiles de API e web (Next `standalone`), compose `db → init (migrate + ingest) → api → web`. Validado do zero em um projeto compose separado (portas e volume próprios): 7 exceções para a SUL, `/docs` no ar e login no cockpit dentro do container.
+**Bugs que o teste do zero pegou:**
+- O `.env.example` trazia `JWT_SECRET=change-me…`; copiado para `.env`, o compose o repassava e a trava de produção (correta) barrava a API. Passou a ser vazio.
+- O CLI de ingestão usava `AUDIT_TODAY ?? hoje`: com a variável vazia (compose) a data virava string vazia, e o resultado mudava (13 achados em vez de 14). Agora usa a config central, que trata vazio.
+- No Playwright: a ordem (servidores sobem antes do `globalSetup`, então a criação do clone foi para o comando de início da API); seletores ambíguos (`getByLabel` pegando o `aria-label` da seção; `role=alert` pegando o anunciador de rotas do Next); e uma expectativa minha errada sobre o texto da cláusula (os dados estavam certos).
+**Documentos:** README reescrito por completo (o que resolve, arquitetura, pastas, Docker, seed com `down -v`, testes, variáveis, usuários). DECISIONS.md reduzido a ~800 palavras para caber em 2 páginas.
