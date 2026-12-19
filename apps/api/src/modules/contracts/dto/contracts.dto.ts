@@ -1,11 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { IsOptional } from 'class-validator';
+import { ERR } from '../../../common/error-messages';
 
 export class TimelineQuery {
   /** Competence date to resolve the contractual version (YYYY-MM-DD). Defaults to the audit date. @example 2025-10-10 */
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'at deve estar no formato YYYY-MM-DD' })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: ERR.atFormat })
   at?: string;
 }
 

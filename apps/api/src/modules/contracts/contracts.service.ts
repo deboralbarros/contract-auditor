@@ -16,6 +16,7 @@ import { AuditDb } from '../../infra/audit-db';
 import { appConfig } from '../../infra/config';
 import { AiGateway } from '../ai/ai.gateway';
 import { AskResponseDto, ContractTimelineDto } from './dto/contracts.dto';
+import { ERR } from '../../common/error-messages';
 
 const iso = (d: Date | null): string | null => (d ? dbDateToIso(d) : null);
 
@@ -29,7 +30,7 @@ export class ContractsService {
 
   async timeline(user: AuthUser, code: string, at?: string): Promise<ContractTimelineDto> {
     const date = at ?? appConfig().today();
-    if (Number.isNaN(Date.parse(`${date}T00:00:00Z`))) throw new BadRequestException('Data inválida');
+    if (Number.isNaN(Date.parse(`${date}T00:00:00Z`))) throw new BadRequestException(ERR.invalidDate);
 
     const c = await this.scoped(user, code, { events: { orderBy: [{ effectiveFrom: 'asc' }, { id: 'asc' }] }, prices: true });
     const prices: PriceVersion[] = c.prices.map((p) => ({ itemCode: p.itemCode, unitCents: centsOf(p.unitCents), validFrom: dbDateToIso(p.validFrom), validTo: iso(p.validTo), addendumNo: p.addendumNo }));
@@ -76,7 +77,7 @@ export class ContractsService {
 
   /** Q&A grounded on the contract's own clauses. Retrieval is deterministic; the model only phrases the answer. */
   async ask(user: AuthUser, code: string, question: string): Promise<AskResponseDto> {
-    if (!this.abilities.build(user).can('ask', 'Contract')) throw new NotFoundException('Contrato não encontrado'); // unreachable: guarded by the controller
+    if (!this.abilities.build(user).can('ask', 'Contract')) throw new NotFoundException(ERR.contractNotFound); // unreachable: guarded by the controller
     const c = await this.scoped(user, code, {
       documents: { select: { id: true, type: true, fileName: true, uploadedAt: true, clauses: true } },
       exceptions: { where: { status: 'OPEN' }, select: { title: true, summary: true } },
@@ -95,7 +96,7 @@ export class ContractsService {
       answer = await this.ai.complete({ task: 'ASK', question, facts: { contract: { code: c.code, category: c.category, regional: c.regional }, summary, clauses, openExceptions: c.exceptions } });
     } catch {
       // A question has no safe deterministic substitute: tell the user plainly. Nothing else in the app is affected.
-      throw new ServiceUnavailableException('O assistente está indisponível no momento. Tente novamente.');
+      throw new ServiceUnavailableException(ERR.assistantUnavailable);
     }
 
     return {
@@ -111,7 +112,7 @@ export class ContractsService {
   /** Tenant scope is in the query; the CASL check is a second, independent line of defence. */
   private async scoped<I extends Prisma.ContractInclude>(user: AuthUser, code: string, include: I): Promise<Prisma.ContractGetPayload<{ include: I }>> {
     const c = await this.db.contract.findFirst({ where: { code, ...tenantWhere(user) }, include });
-    if (!c || !this.abilities.build(user).can('read', subject('Contract', c) as never)) throw new NotFoundException('Contrato não encontrado');
+    if (!c || !this.abilities.build(user).can('read', subject('Contract', c) as never)) throw new NotFoundException(ERR.contractNotFound);
     return c as Prisma.ContractGetPayload<{ include: I }>;
   }
 }

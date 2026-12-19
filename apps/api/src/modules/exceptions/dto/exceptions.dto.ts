@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { DecisionOutcome, ExceptionStatus, RejectionReason, Severity } from '../../../generated/audit/client';
+import { ERR } from '../../../common/error-messages';
 
 export class ListExceptionsQuery {
   /** Page number, starting at 1. @example 1 */
@@ -135,11 +136,11 @@ export class ExceptionDetailDto extends ExceptionSummaryDto {
 
 export class DecideDto {
   /** Obrigatório: `APPROVED` ou `REJECTED`. @example REJECTED */
-  @IsEnum(DecisionOutcome, { message: 'O campo "outcome" é obrigatório e deve ser "APPROVED" ou "REJECTED"' })
+  @IsEnum(DecisionOutcome, { message: ERR.decisionOutcome })
   outcome: DecisionOutcome;
 
   /** Required when rejecting. @example FALSE_POSITIVE */
-  @IsOptional() @IsEnum(RejectionReason, { message: 'O campo "reasonCode" deve ser um de: FALSE_POSITIVE, MISSING_DOCUMENT, RULE_NOT_APPLICABLE, DATA_ERROR, OTHER' })
+  @IsOptional() @IsEnum(RejectionReason, { message: ERR.reasonCodeValues })
   reasonCode?: RejectionReason;
 
   /** Required (min. 10 characters) when `reasonCode` is OTHER. @example Preço renegociado por e-mail em 12/2025 */

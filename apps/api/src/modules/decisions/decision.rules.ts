@@ -1,5 +1,6 @@
 import { RejectionReason } from '../../generated/audit/client';
 import { DecisionValidationError } from './decision.errors';
+import { ERR } from '../../common/error-messages';
 
 export interface DecisionInput {
   outcome: 'APPROVED' | 'REJECTED';
@@ -12,10 +13,10 @@ export interface DecisionInput {
 /** Structured-rejection contract: a rejection needs a reason; "OTHER" needs a written comment. */
 export function validateDecision(input: DecisionInput): void {
   if (input.outcome === 'APPROVED') {
-    if (input.reasonCode || input.contestedRule) throw new DecisionValidationError('Approvals must not carry a rejection reason or contested rule');
+    if (input.reasonCode || input.contestedRule) throw new DecisionValidationError(ERR.approvalWithRejectionData);
     return;
   }
-  if (!input.reasonCode) throw new DecisionValidationError('A rejection requires a reasonCode');
+  if (!input.reasonCode) throw new DecisionValidationError(ERR.rejectionNeedsReason);
   if (input.reasonCode === 'OTHER' && !(input.comment && input.comment.trim().length >= 10))
-    throw new DecisionValidationError('reasonCode OTHER requires a comment of at least 10 characters');
+    throw new DecisionValidationError(ERR.otherNeedsComment);
 }

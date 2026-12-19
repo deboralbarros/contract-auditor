@@ -89,3 +89,10 @@ O Docker foi validado em modo mock; o modo real foi validado fora do container. 
 - **Testes de componente:** Select, modal de rejeição e linha do tempo, sem alterar os componentes. O teste da versão enviada foi validado por mutação (trocar `expectedVersion` o faz falhar). `npm test` na raiz roda a API e os componentes.
 - **Dependências de desenvolvimento (só em `apps/web`):** `vitest` (executor rápido com ESM/TS sem configuração extra), `jsdom` (DOM simulado), `@testing-library/react` e `user-event` (interação como a pessoa usa, por papéis e rótulos), `@testing-library/jest-dom` (asserções de acessibilidade legíveis).
 - **Portas:** `WEB_PORT` entrou no `.env.example`; README e `.env.example` explicam como trocar as três portas.
+
+## Mensagens de erro da API em pt-BR
+
+- **Pedido:** todo `message` de 4xx/5xx em pt-BR, códigos (`ALREADY_DECIDED`, `STALE_VERSION`) e nomes de campo em inglês, textos em um único módulo, sem mudar status, códigos nem comportamento.
+- **Resultado:** `common/error-messages.ts` guarda as mensagens (`ERR`), traduz as regras do class-validator por tipo de regra (UUID, inteiro, mínimo, tamanho, enum, campo desconhecido) e documenta o corpo de erro no Swagger (`ErrorBodyDto`). O filtro de exceções virou o ponto único: erros de domínio mantêm 404/409/422, erros do framework (rota inexistente, frases padrão) ganham mensagem em pt-BR e qualquer falha inesperada vira um 500 genérico, sem vazar detalhes (o detalhe vai para o log).
+- **Teste:** percorre os cenários conhecidos (decisão sem motivo, OTHER sem comentário, aprovação com motivo, versão antiga, decisão repetida, sem token, token inválido, senha errada, papel insuficiente, outra regional, contrato e rota inexistentes, JSON malformado, corpo, id, query e data inválidos, 500 simulado) e falha se a mensagem tiver palavras em inglês, ignorando o que está entre aspas (nomes de campo e códigos). Validado por mutação (voltar uma mensagem ao inglês faz o teste falhar).
+- **Fora do escopo:** mensagens internas de logs e de exceções que nunca chegam ao cliente continuam em inglês.

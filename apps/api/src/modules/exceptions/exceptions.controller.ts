@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse, ApiUnprocessableEntityResponse } from '@nestjs/swagger';
 import { AuthUser } from '../../auth/auth.types';
+import { ErrorBodyDto } from '../../common/error-messages';
 import { CurrentUser, RequireAbility } from '../../auth/decorators';
 import { DecideDto, DecisionResultDto, ExceptionDetailDto, IdParam, ListExceptionsQuery, PagedExceptionsDto } from './dto/exceptions.dto';
 import { ExceptionsService } from './exceptions.service';
@@ -37,10 +38,11 @@ export class ExceptionsController {
     description: 'Aprovar exige papel de gestor; rejeitar exige motivo estruturado (`reasonCode`; `OTHER` exige comentário). Concorrência: lock otimista por `expectedVersion` e uma única decisão por exceção.',
   })
   @ApiOkResponse({ type: DecisionResultDto })
-  @ApiForbiddenResponse({ description: 'O papel não pode executar esta decisão (ex.: auditor aprovando, corporativo decidindo)' })
-  @ApiNotFoundResponse({ description: 'Não existe, ou pertence a outra regional' })
-  @ApiConflictResponse({ description: '`ALREADY_DECIDED` ou `STALE_VERSION`' })
-  @ApiUnprocessableEntityResponse({ description: 'Motivo de rejeição ausente ou inconsistente' })
+  @ApiBadRequestResponse({ type: ErrorBodyDto, description: 'Corpo inválido: a mensagem diz o que está errado e quais valores são aceitos (ex.: `O campo "outcome" é obrigatório e deve ser "APPROVED" ou "REJECTED"`)' })
+  @ApiForbiddenResponse({ type: ErrorBodyDto, description: 'O papel não pode executar esta decisão (ex.: auditor aprovando, corporativo decidindo): `Seu papel não permite esta operação`' })
+  @ApiNotFoundResponse({ type: ErrorBodyDto, description: 'Não existe, ou pertence a outra regional: `Exceção não encontrada`' })
+  @ApiConflictResponse({ type: ErrorBodyDto, description: '`ALREADY_DECIDED` (`Esta exceção já foi decidida`) ou `STALE_VERSION` (`A exceção mudou desde que você a abriu; recarregue e tente de novo`)' })
+  @ApiUnprocessableEntityResponse({ type: ErrorBodyDto, description: 'Motivo de rejeição ausente ou inconsistente: `Uma rejeição exige o campo "reasonCode" (motivo)`' })
   decide(@CurrentUser() user: AuthUser, @Param() { id }: IdParam, @Body() dto: DecideDto): Promise<DecisionResultDto> {
     return this.service.decide(user, id, dto);
   }

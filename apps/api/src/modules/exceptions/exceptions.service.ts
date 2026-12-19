@@ -11,6 +11,7 @@ import { Prisma } from '../../generated/audit/client';
 import { AuditDb } from '../../infra/audit-db';
 import { DecisionService } from '../decisions/decision.service';
 import { DecideDto, DecisionDto, DecisionResultDto, ExceptionDetailDto, ExceptionSummaryDto, ListExceptionsQuery, PagedExceptionsDto } from './dto/exceptions.dto';
+import { ERR } from '../../common/error-messages';
 
 type ExceptionRow = Prisma.AuditExceptionGetPayload<object>;
 
@@ -95,7 +96,7 @@ export class ExceptionsService {
   async decide(user: AuthUser, id: string, dto: DecideDto): Promise<DecisionResultDto> {
     const action = dto.outcome === 'APPROVED' ? 'approve' : 'reject';
     const ability = this.abilities.build(user);
-    if (!ability.can(action, 'Exception')) throw new ForbiddenException('Seu papel não permite esta operação');
+    if (!ability.can(action, 'Exception')) throw new ForbiddenException(ERR.roleForbidden);
     await this.getScoped(user, id);
 
     const { decision, version } = await this.decisions.decide(
@@ -114,7 +115,7 @@ export class ExceptionsService {
   /** Scoped by the query itself. The CASL object check is a second, independent line of defence. */
   async getScoped(user: AuthUser, id: string): Promise<ExceptionRow> {
     const row = await this.db.auditException.findFirst({ where: { id, ...tenantWhere(user) } });
-    if (!row || !this.abilities.build(user).can('read', subject('Exception', row) as never)) throw new NotFoundException('Exceção não encontrada');
+    if (!row || !this.abilities.build(user).can('read', subject('Exception', row) as never)) throw new NotFoundException(ERR.exceptionNotFound);
     return row;
   }
 }

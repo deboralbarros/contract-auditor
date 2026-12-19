@@ -12,6 +12,7 @@ import { ExceptionDetailDto } from '../exceptions/dto/exceptions.dto';
 import { ExceptionsService } from '../exceptions/exceptions.service';
 import { ApproveDraftDto, DraftDto } from './dto/drafts.dto';
 import { AiDraft } from '../../generated/audit/client';
+import { ERR } from '../../common/error-messages';
 
 const MIN_LEN = 20;
 const MAX_LEN = 8000;
@@ -114,17 +115,17 @@ export class DraftsService {
 
   /** Human approval. Records the final text (possibly edited); nothing is sent. Managers only. */
   async approve(user: AuthUser, id: string, dto: ApproveDraftDto): Promise<DraftDto> {
-    if (!this.abilities.build(user).can('approveDraft', 'Exception')) throw new ForbiddenException('Seu papel não permite esta operação');
+    if (!this.abilities.build(user).can('approveDraft', 'Exception')) throw new ForbiddenException(ERR.roleForbidden);
     await this.exceptions.getScoped(user, id);
 
     const draft = await this.db.aiDraft.findFirst({ where: { id: dto.draftId, exceptionId: id } });
-    if (!draft) throw new NotFoundException('Minuta não encontrada');
+    if (!draft) throw new NotFoundException(ERR.draftNotFound);
 
     const edited = dto.content !== undefined && dto.content.trim() !== '' && dto.content.trim() !== draft.content;
     const content = edited ? (dto.content as string).trim() : draft.content;
     // Compare-and-swap: only a finished draft can be approved, and only once.
     const swapped = await this.db.aiDraft.updateMany({ where: { id: draft.id, status: { in: ['READY', 'FALLBACK'] } }, data: { status: 'APPROVED', approvedById: user.id, approvedAt: new Date(), content, edited } });
-    if (swapped.count === 0) throw new ConflictException('A minuta já foi aprovada ou ainda está sendo gerada');
+    if (swapped.count === 0) throw new ConflictException(ERR.draftConflict);
 
     await this.db.auditLog.create({ data: { actorId: user.id, action: 'DRAFT_APPROVED', entity: 'AuditException', entityId: id, details: { draftId: draft.id, edited, generatedByAi: draft.generatedByAi } } });
     return this.toDto(await this.db.aiDraft.findUniqueOrThrow({ where: { id: draft.id } }));

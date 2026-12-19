@@ -5,6 +5,7 @@ import { AuditDb } from '../infra/audit-db';
 import { AbilityFactory } from './abilities';
 import { AuthUser } from './auth.types';
 import { IS_PUBLIC, REQUIRED_ABILITY } from './decorators';
+import { ERR } from '../common/error-messages';
 
 /**
  * Global: every route needs a valid Bearer JWT unless marked @Public().
@@ -24,15 +25,15 @@ export class JwtAuthGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [ctx.getHandler(), ctx.getClass()])) return true;
     const req = ctx.switchToHttp().getRequest();
     const [scheme, token] = (req.headers.authorization ?? '').split(' ');
-    if (scheme !== 'Bearer' || !token) throw new UnauthorizedException('Token ausente');
+    if (scheme !== 'Bearer' || !token) throw new UnauthorizedException(ERR.tokenMissing);
     let sub: string;
     try {
       sub = (await this.jwt.verifyAsync<{ sub: string }>(token)).sub;
     } catch {
-      throw new UnauthorizedException('Token inválido ou expirado');
+      throw new UnauthorizedException(ERR.tokenInvalid);
     }
     const user = await this.db.user.findUnique({ where: { id: sub } });
-    if (!user) throw new UnauthorizedException('Sessão inválida: entre novamente');
+    if (!user) throw new UnauthorizedException(ERR.sessionInvalid);
     req.user = { id: user.id, email: user.email, name: user.name, role: user.role, regional: user.regional } satisfies AuthUser;
     return true;
   }
@@ -50,7 +51,7 @@ export class AbilityGuard implements CanActivate {
     const required = this.reflector.getAllAndOverride<{ action: never; subject: never }>(REQUIRED_ABILITY, [ctx.getHandler(), ctx.getClass()]);
     if (!required) return true;
     const user: AuthUser | undefined = ctx.switchToHttp().getRequest().user;
-    if (!user || !this.abilities.build(user).can(required.action, required.subject)) throw new ForbiddenException('Seu papel não permite esta operação');
+    if (!user || !this.abilities.build(user).can(required.action, required.subject)) throw new ForbiddenException(ERR.roleForbidden);
     return true;
   }
 }

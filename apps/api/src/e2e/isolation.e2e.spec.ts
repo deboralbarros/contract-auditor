@@ -403,3 +403,58 @@ describe('POST /contracts/:code/ask', () => {
     spy.mockRestore();
   });
 });
+
+/** Every error `message` the client can receive is pt-BR; codes and field names (quoted) stay in English, so quoted parts are ignored. */
+describe('error messages are in pt-BR', () => {
+  const ENGLISH = /\b(requires|required|must|should|not found|invalid|unauthorized|forbidden|cannot|already|expected|stale|internal server|bad request|exception|decision|rejection|approvals|comment|characters|the|with|without|reason|must be|is not)\b/i;
+  const decide = (who: string, id: string, body: object) => api().post(`/exceptions/${id}/decision`).set(as(who)).send(body);
+  const texts = (res: { body: { message?: unknown } }) => ([] as unknown[]).concat(res.body.message ?? []).map(String);
+
+  it('covers the known failure scenarios, keeping status and code', async () => {
+    const ex = await makeException(SUL, 'SUL');
+    const decided = await makeException(SUL, 'SUL');
+    await decide('sulManager', decided.id, { outcome: 'APPROVED' }).expect(201);
+    const stale = await db.auditException.create({ data: { contractCode: SUL, regional: 'SUL', category: 'LIMPEZA', ruleCode: 'X', severity: 'LOW', title: 't', summary: 's', impactCents: 1, calcMemory: [], clauseTopic: 'PRICE', dedupeKey: `${run}:${randomUUID()}`, version: 5 } });
+
+    const cases: [string, { status: number; body: { message?: unknown; code?: string } }, number, string | undefined][] = [
+      ['rejection without reason', await decide('sulAuditor', ex.id, { outcome: 'REJECTED' }), 422, undefined],
+      ['OTHER without comment', await decide('sulAuditor', ex.id, { outcome: 'REJECTED', reasonCode: 'OTHER' }), 422, undefined],
+      ['approval carrying a reason', await decide('sulManager', ex.id, { outcome: 'APPROVED', reasonCode: 'OTHER' }), 422, undefined],
+      ['stale version', await decide('sulManager', stale.id, { outcome: 'APPROVED', expectedVersion: 2 }), 409, 'STALE_VERSION'],
+      ['repeated decision', await decide('sulManager', decided.id, { outcome: 'APPROVED' }), 409, 'ALREADY_DECIDED'],
+      ['no token', await api().post(`/exceptions/${ex.id}/decision`).send({ outcome: 'APPROVED' }), 401, undefined],
+      ['invalid token', await api().post(`/exceptions/${ex.id}/decision`).set({ Authorization: 'Bearer lixo' }).send({ outcome: 'APPROVED' }), 401, undefined],
+      ['wrong credentials', await api().post('/auth/login').send({ email: 'x@y.com', password: 'errada' }), 401, undefined],
+      ['insufficient role', await decide('sulAuditor', ex.id, { outcome: 'APPROVED' }), 403, undefined],
+      ['another regional', await decide('neManager', ex.id, { outcome: 'APPROVED' }), 404, undefined],
+      ['missing contract', await api().get('/contracts/NAO-EXISTE/timeline').set(as('sulAuditor')), 404, undefined],
+      ['unknown route', await api().get('/nao-existe').set(as('sulAuditor')), 404, undefined],
+      ['invalid body (wrong field name)', await decide('sulAuditor', ex.id, { decision: 'APPROVE' }), 400, undefined],
+      ['invalid body (bad value)', await decide('sulAuditor', ex.id, { outcome: 'APPROVE', expectedVersion: -1, comment: 5 }), 400, undefined],
+      ['invalid id', await api().get('/exceptions/not-a-uuid').set(as('sulAuditor')), 400, undefined],
+      ['invalid query', await api().get('/exceptions?page=0&pageSize=500&status=XYZ&regional=NORDESTE').set(as('sulAuditor')), 400, undefined],
+      ['invalid date', await api().get(`/contracts/${SUL}/timeline?at=ontem`).set(as('sulAuditor')), 400, undefined],
+      ['malformed JSON', await api().post('/auth/login').set('content-type', 'application/json').send('{bad'), 400, undefined],
+      ['invalid login body', await api().post('/auth/login').send({ email: 'nao-e-email', password: '' }), 400, undefined],
+    ];
+    for (const [name, res, status, code] of cases) {
+      expect({ name, status: res.status }).toEqual({ name, status });
+      if (code) expect(res.body.code).toBe(code);
+      const messages = texts(res);
+      expect({ name, messages }).toEqual({ name, messages: expect.arrayContaining([expect.any(String)]) });
+      for (const m of messages) expect({ name, m, english: ENGLISH.test(m.replace(/"[^"]*"/g, '')) }).toEqual({ name, m, english: false });
+    }
+    // spot-check the wording of the one called out in the request
+    expect(texts(cases[0][1])).toEqual(['Uma rejeição exige o campo "reasonCode" (motivo)']);
+    expect(texts(cases[1][1])).toEqual(['O motivo "OTHER" exige um comentário de pelo menos 10 caracteres']);
+  });
+
+  it('an unexpected failure is a generic pt-BR 500 that leaks no internals', async () => {
+    const spy = jest.spyOn(db.auditException, 'findMany').mockRejectedValueOnce(new Error('connection refused to 10.0.0.1:5432'));
+    const res = await api().get('/exceptions').set(as('sulAuditor')).expect(500);
+    spy.mockRestore();
+    expect(res.body).toMatchObject({ statusCode: 500, message: 'Erro interno. Tente novamente em instantes.' });
+    expect(JSON.stringify(res.body)).not.toContain('10.0.0.1');
+  });
+});
+
