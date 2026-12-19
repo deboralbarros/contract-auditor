@@ -46,3 +46,21 @@ Ajustes decididos por mim sobre o plano proposto:
 **Resultado:** 7 regras gerais (`core/rules/general-rules.ts`), pack `LIMPEZA` (deflator de SLA) e pack `ENGENHARIA` (limite de aditivos). `TI_SERVICOS` roda só as regras gerais, o que demonstra que categoria nova não exige mudar o motor. Cada achado traz memória de cálculo passo a passo e o tópico da cláusula que o fundamenta.
 **Correção feita após o teste falhar:** o impacto de `BALANCE_EXCEEDED` estava só com o excesso do primeiro lançamento que rompeu o teto e ignorava faturas posteriores. Passou a ser o excesso atual (consumido − teto), e a linha que rompeu o teto continua na memória de cálculo.
 **Premissas que não estão no enunciado (vão para o DECISIONS.md):** tabela de deflator de SLA (≥96%: 3%; ≥93%: 7%; abaixo: 12%), limite de aditivos de 25% do teto inicial na engenharia, tolerância de 30 dias para fatura sem boletim, vínculo inferido de fatura sem referência (mesmo contrato, mesma quantidade, execução até a emissão), e os aditivos tratados como vigentes desde o início porque a origem não traz a data deles.
+
+## 9. Avaliação do `dt_upload` como data de efeito dos aditivos
+**Prompt:** avaliar usar o `dt_upload` do GED como data de efeito aproximada dos aditivos, em vez de vigentes desde o início, e documentar a limitação no DECISIONS.md.
+**Avaliação (consulta ao seed):** no contrato 0101 o aditivo declara efeito retroativo a 01/09/2025, mas foi arquivado em 20/10/2025; no 0107 um único documento traz os dois aditivos; nenhum achado do seed mudaria. O `dt_upload` é data de arquivamento, não de efeito.
+**Decisão:** manter os aditivos vigentes desde o início no cálculo. O `dt_upload` entra só como evidência na linha do tempo (documento ligado ao aditivo pelo valor). A limitação e a evolução possível estão no DECISIONS.md.
+
+## 10. Passo 4: camada `audit`, ingestão idempotente e decisão com lock otimista
+**Prompt:** implementar o schema `audit` e a ingestão por CLI, e fazer o lock otimista (`version`) e a restrição `unique` em `Decision` já com testes de concorrência.
+**Resultado:**
+- Schema `audit` com migration SQL aplicada pelo role `app`. Dinheiro em `Decimal(18,0)` de centavos, mapeado para `number` na borda (evita o limite de 32 bits do `Int`).
+- Ingestão por contrato, em transação, com `pg_advisory_xact_lock` por contrato e upsert das exceções por `dedupeKey`. Decisões humanas nunca são sobrescritas. Exceção aberta cujo achado some vira `SUPERSEDED` e reabre se voltar.
+- `DecisionService`: compare-and-swap `(status = OPEN, version)` em um único `UPDATE`, mais `UNIQUE(Decision.exceptionId)` como segunda barreira, tudo na mesma transação.
+**Testes:** 20 decisões paralelas na mesma exceção (1 vence, 19 recebem `ALREADY_DECIDED`); dois atores com a mesma versão; versão antiga (`STALE_VERSION`); `UNIQUE` testado contornando o serviço; rollback do status quando o insert da decisão falha; 6 ingestões paralelas do mesmo contrato sem duplicar nem travar.
+**Verificação dos testes (mutação):** removi o compare-and-swap do serviço e 2 testes de concorrência falharam; restaurei e voltaram a passar. O `UNIQUE` sozinho mantém uma decisão por exceção, mas só o lock otimista mantém `version` e estado coerentes.
+**Problemas encontrados e ajustes manuais:**
+- O `prisma migrate diff` gera `CREATE SCHEMA`, que o role `app` não pode executar (`permission denied for database`). Removi essa linha da migration: o schema é criado por `db/source/00_init.sql`.
+- O `_prisma_migrations` fica no schema `audit` (`?schema=audit` na URL), porque o role `app` não escreve em `public`.
+- **NestJS 12 é ESM puro e o Jest 30 não o carrega em CommonJS.** Compilar a API para ESM exigiria extensões `.js` em todos os imports e o modo experimental do Jest. Pela mesma regra do TypeScript, **fixei o NestJS 11.2.14 (CJS)**, com CLI 11.0.24, e a suíte inteira voltou a passar.

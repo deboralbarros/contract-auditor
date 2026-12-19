@@ -16,3 +16,19 @@ O Postgres executa os scripts de `db/source/*.sql` **somente na primeira criaç�
 ## Tipos das tabelas de origem
 
 `apps/api/prisma/source/schema.prisma` é gerado por introspecção; após mudar o DDL rode `npm run api -- db:pull`. Os testes e o build já regeneram o client.
+
+## Camada própria (`audit`) e ingestão
+
+```bash
+npm install
+npm run api -- db:generate    # clients Prisma (source e audit)
+npm run api -- db:migrate     # cria as tabelas do schema audit
+npm run api -- build
+npm run api -- ingest         # consolida a origem, roda a auditoria e cria os usuários de teste (idempotente)
+```
+
+Depois de `docker compose down -v` é preciso rodar `db:migrate` e `ingest` de novo, porque o volume (e o schema `audit`) é recriado.
+
+Usuários de teste (senha de desenvolvimento `senha123`): `auditor.sul@auditor.local`, `gestor.sul@auditor.local`, idem para `sudeste` e `nordeste`, e `corporativo@auditor.local` (lê todas as regionais).
+
+Testes de integração (`npm run api -- test`) exigem o banco no ar (`docker compose up -d db`) e as migrations aplicadas.
