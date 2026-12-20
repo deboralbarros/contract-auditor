@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { login } from './actions';
 
 /** Abstract contract-timeline motif: horizontal bars and a dashed "competence" line. Decorative, carries no data. */
@@ -21,6 +21,15 @@ function TimelineArt() {
 export default function LoginPage() {
   const [state, action, pending] = useActionState(login, undefined);
   const [show, setShow] = useState(false);
+  // React 19 resets the form after an action: the e-mail is controlled so it survives a failed attempt.
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const passwordRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!state?.error) return;
+    setPassword(''); // a wrong password is cleared…
+    passwordRef.current?.focus(); // …and the cursor goes back to it
+  }, [state]);
   return (
     <div className="auth">
       <aside className="auth-brand">
@@ -50,13 +59,13 @@ export default function LoginPage() {
 
           <div className="field">
             <label htmlFor="email">E-mail</label>
-            <input id="email" name="email" type="email" required autoComplete="username" autoFocus />
+            <input id="email" name="email" type="email" required autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
 
           <div className="field">
             <label htmlFor="password">Senha</label>
             <div className="pw">
-              <input id="password" name="password" type={show ? 'text' : 'password'} required autoComplete="current-password" />
+              <input id="password" name="password" type={show ? 'text' : 'password'} required autoComplete="current-password" ref={passwordRef} value={password} onChange={(e) => setPassword(e.target.value)} />
               <button type="button" className="pw-toggle" onClick={() => setShow((v) => !v)} aria-pressed={show} aria-controls="password" aria-label={show ? 'Ocultar senha' : 'Mostrar senha'}>
                 {show ? 'Ocultar' : 'Mostrar'}
               </button>
