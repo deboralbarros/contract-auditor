@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { AskChat } from '@/components/AskChat';
 import { Timeline, type TimelineData } from '@/components/Timeline';
 import { ApiError, api } from '@/lib/api';
-import { categoryLabel, dateBR, money } from '@/lib/format';
+import { ContractSummary } from '@/components/ContractSummary';
 import { Shell } from '@/components/Shell';
 
 type ContractTimeline = TimelineData & { contract: { code: string; category: string; regional: string; startDate: string; effectiveEnd: string; ceilingCents: number; addendaCents: number } };
@@ -22,7 +22,7 @@ export default async function ContractPage({ params, searchParams }: { params: P
       <div className="crumbs"><Link href="/exceptions">← Fila de exceções</Link> · <Link href={`/exceptions?contractCode=${c.code}`}>Exceções deste contrato</Link></div>
       <header className="card contract-head">
         <h1>{c.code}</h1>
-        <p className="muted">{categoryLabel(c.category)} · {c.regional} · vigência {dateBR(c.startDate)} a {dateBR(c.effectiveEnd)} · teto inicial {money(c.ceilingCents)} · aditivos {money(c.addendaCents)}</p>
+        <ContractSummary contract={c} ceilingInForceCents={data.stateAt.ceilingCents} />
         <form method="get" className="contract-at">
           <label htmlFor="at">Competência</label>
           <input id="at" type="date" name="at" defaultValue={data.at} />
