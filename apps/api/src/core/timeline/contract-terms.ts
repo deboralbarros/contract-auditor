@@ -122,3 +122,34 @@ export function ceilingOn(terms: Pick<ContractTerms, 'ceilingCents' | 'addendaCe
   const initial = terms.ceilingCents - terms.addendaCents;
   return initial + terms.addenda.reduce((sum, a) => sum + (a.effectiveFrom === null || a.effectiveFrom <= date ? a.cents : 0), 0);
 }
+
+/** The persisted shape of an addendum event (`ContractEvent` of type ADDENDUM_VALUE). */
+export interface AddendumEventRow {
+  title: string;
+  effectiveFrom: IsoDate;
+  amountCents: Cents | null;
+  evidence: unknown;
+}
+
+/**
+ * Rebuilds the addenda from what ingestion stored, so a historical query (`?at=`) applies the same date rule as the
+ * ingestion: an addendum counts from its STATED date, or from the start when no date was stated (human review).
+ */
+export function addendaFromEvents(rows: AddendumEventRow[]): AddendumTerm[] {
+  return rows
+    .map((r, i): AddendumTerm | null => {
+      if (!r.amountCents) return null;
+      const n = /(\d+)\s*$/.exec(r.title)?.[1] === '2' ? 2 : /(\d+)\s*$/.exec(r.title)?.[1] === '1' ? 1 : i === 0 ? 1 : 2;
+      const ev = (r.evidence ?? {}) as { dateBasis?: string; reviewReason?: string; statedPhrase?: string };
+      const stated = ev.dateBasis === 'STATED_IN_TEXT';
+      return {
+        n,
+        cents: r.amountCents,
+        effectiveFrom: stated ? r.effectiveFrom : null,
+        dateBasis: stated ? 'STATED_IN_TEXT' : 'ASSUMED_FROM_START',
+        review: stated ? null : ((ev.reviewReason as AddendumTerm['review']) ?? 'NOT_STATED'),
+        statedPhrase: ev.statedPhrase ?? null,
+      };
+    })
+    .filter((a): a is AddendumTerm => a !== null);
+}

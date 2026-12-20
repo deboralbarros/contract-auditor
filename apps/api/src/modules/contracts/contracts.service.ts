@@ -10,6 +10,7 @@ import { dbDateToIso, formatBrDate } from '../../core/parsing/dates';
 import { categoryLabel, formatBrl } from '../../core/format/labels';
 import { retrieveClauses } from '../../core/parsing/retrieval';
 import { PriceVersion } from '../../core/pricing/price-versions';
+import { addendaFromEvents } from '../../core/timeline/contract-terms';
 import { coversDate, stateAt } from '../../core/timeline/state-at';
 import { Prisma } from '../../generated/audit/client';
 import { AuditDb } from '../../infra/audit-db';
@@ -47,6 +48,7 @@ export class ContractsService {
         suspensions,
         ceilingCents: centsOf(c.ceilingCents),
         addendaCents: centsOf(c.addendaCents),
+        addenda: addendaFromEvents(c.events.filter((e) => e.type === 'ADDENDUM_VALUE').map((e) => ({ title: e.title, effectiveFrom: dbDateToIso(e.effectiveFrom), amountCents: e.amountCents == null ? null : centsOf(e.amountCents), evidence: e.evidence }))),
         issues: [],
       },
       prices,

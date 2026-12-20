@@ -242,6 +242,31 @@ describe('GET /contracts/:code/timeline', () => {
     expect(after.body.stateAt.status).toBe('IN_FORCE');
   });
 
+  describe('historical ceiling (?at=) respects the addendum effect date', () => {
+    const code = `E2E-CEIL-${run}`;
+    const ceilingAt = async (at: string) => (await api().get(`/contracts/${code}/timeline?at=${at}`).set(as('sulAuditor')).expect(200)).body.stateAt.ceilingCents;
+    beforeAll(async () => {
+      await db.contract.create({
+        data: {
+          code, category: 'LIMPEZA', regional: 'SUL', startDate: new Date('2024-03-01'), originalEnd: new Date('2026-02-28'), effectiveEnd: new Date('2026-02-28'), ceilingCents: 35_000_000, addendaCents: 5_000_000,
+          events: {
+            create: [
+              { type: 'START', effectiveFrom: new Date('2024-03-01'), title: 'Início da vigência', description: 'x', source: 't', amountCents: 30_000_000 },
+              { type: 'ADDENDUM_VALUE', effectiveFrom: new Date('2025-06-01'), title: 'Aditivo financeiro 1', description: 'y', source: 't', amountCents: 5_000_000, evidence: { dateBasis: 'STATED_IN_TEXT', statedPhrase: 'a partir de 01/06/2025' } },
+            ],
+          },
+        },
+      });
+    });
+    afterAll(() => db.contract.deleteMany({ where: { code } }));
+
+    it('before the effect date the initial ceiling; from it, the one with the addendum', async () => {
+      expect(await ceilingAt('2025-05-31')).toBe(30_000_000);
+      expect(await ceilingAt('2025-06-01')).toBe(35_000_000);
+      expect(await ceilingAt('2026-01-15')).toBe(35_000_000);
+    });
+  });
+
   it('another regional: 404 identical to a missing contract', async () => {
     const other = await api().get(`/contracts/${NE}/timeline`).set(as('sulAuditor')).expect(404);
     const missing = await api().get(`/contracts/E2E-NOPE-${run}/timeline`).set(as('sulAuditor')).expect(404);

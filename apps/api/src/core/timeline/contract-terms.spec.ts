@@ -1,4 +1,4 @@
-import { buildContractTerms, RawContract, statusOnExecutionDate } from './contract-terms';
+import { addendaFromEvents, buildContractTerms, ceilingOn, RawContract, statusOnExecutionDate } from './contract-terms';
 
 const base: RawContract = {
   code: 'X',
@@ -73,4 +73,30 @@ describe('statusOnExecutionDate (uses the EXECUTION date, not invoice date)', ()
     [extended, '2026-07-08', 'AFTER_END'],
     [extended, '2023-12-31', 'BEFORE_START'],
   ] as const)('%#: %s -> %s', (terms, date, expected) => expect(statusOnExecutionDate(terms, date)).toBe(expected));
+});
+
+describe('addendaFromEvents + ceilingOn (what GET /contracts/:code/timeline?at= uses)', () => {
+  const row = (n: number, cents: number, from: string, evidence: object) => ({ title: `Aditivo financeiro ${n}`, effectiveFrom: from, amountCents: cents, evidence });
+  const terms = (addenda: ReturnType<typeof addendaFromEvents>) => ({ ceilingCents: 35_000_000, addendaCents: 5_000_000, addenda });
+
+  it('a stated date splits the ceiling: before it the initial one, from it the one with the addendum', () => {
+    const addenda = addendaFromEvents([row(1, 5_000_000, '2025-06-01', { dateBasis: 'STATED_IN_TEXT', statedPhrase: 'a partir de 01/06/2025' })]);
+    expect(addenda[0]).toMatchObject({ n: 1, effectiveFrom: '2025-06-01', dateBasis: 'STATED_IN_TEXT', review: null });
+    expect(ceilingOn(terms(addenda), '2025-05-31')).toBe(30_000_000);
+    expect(ceilingOn(terms(addenda), '2025-06-01')).toBe(35_000_000);
+    expect(ceilingOn(terms(addenda), '2026-01-01')).toBe(35_000_000);
+  });
+
+  it('an addendum without a stated date counts from the start and keeps its review reason', () => {
+    const addenda = addendaFromEvents([row(1, 5_000_000, '2024-04-01', { dateBasis: 'ASSUMED_FROM_START' })]);
+    expect(addenda[0]).toMatchObject({ effectiveFrom: null, dateBasis: 'ASSUMED_FROM_START', review: 'NOT_STATED' });
+    expect(ceilingOn(terms(addenda), '2024-04-01')).toBe(35_000_000);
+  });
+
+  it('two addenda keep their numbers and order, ignoring rows without an amount', () => {
+    const addenda = addendaFromEvents([row(1, 1_000_000, '2025-01-01', { dateBasis: 'STATED_IN_TEXT' }), row(2, 2_000_000, '2025-09-01', { dateBasis: 'STATED_IN_TEXT' }), { title: 'Aditivo financeiro 3', effectiveFrom: '2025-12-01', amountCents: null, evidence: {} }]);
+    expect(addenda.map((a) => a.n)).toEqual([1, 2]);
+    const t = { ceilingCents: 33_000_000, addendaCents: 3_000_000, addenda };
+    expect([ceilingOn(t, '2024-12-31'), ceilingOn(t, '2025-01-01'), ceilingOn(t, '2025-09-01')]).toEqual([30_000_000, 31_000_000, 33_000_000]);
+  });
 });
