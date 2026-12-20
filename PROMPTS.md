@@ -110,3 +110,9 @@ Sete correções, cada uma em um commit pequeno com teste de regressão (confirm
 7. **Legenda:** "(linha tracejada)" virou "(linha escura)", que é como a linha é desenhada.
 
 Fora de escopo: dados já gravados não foram reprocessados; as correções 5 e 6 são calculadas na leitura.
+
+## Três ajustes de interface
+
+1. **Tipo de documento em pt-BR:** `clause.documentType` aparecia cru (`ORDEM_SUSPENSAO`). O front tem um `Record` completo dos tipos do GED (`DOCUMENT_TYPE`), então um tipo faltando não compila; um tipo desconhecido é mostrado humanizado, nunca como código. A lista de tipos vive no backend (`core/parsing/document-types.ts`) e um teste de paridade falha se faltar ou sobrar rótulo e confere que todo tipo do GED de demonstração está na lista. As fontes do Q&A só trazem o nome do arquivo (a API não devolve o tipo ali, e o contrato de API não foi alterado), então o mapa hoje só é usado no workspace da exceção.
+2. **Login:** o e-mail passou a ser controlado, então sobrevive ao reset do formulário que o React 19 faz depois do `action`; só a senha é limpa e o foco volta a ela. Teste de componente (falha com a versão anterior).
+3. **Ícone:** `app/icon.svg`, um "A" branco no azul-marinho da marca, igual ao do login; o Next o serve e elimina o 404 de `/favicon.ico`.
