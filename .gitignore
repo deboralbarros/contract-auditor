@@ -22,3 +22,6 @@ apps/web/playwright-report/
 # generated PDFs (except the challenge brief)
 *.pdf
 !Desafio_Tecnico_Engenharia_Arquitetura.pdf
+
+# Enunciado do desafio (material da empresa, nao versionado)
+Desafio_Tecnico_Engenharia_Arquitetura.pdf
