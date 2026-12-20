@@ -1,4 +1,4 @@
-import { dateBR, money } from '@/lib/format';
+import { dateBR, executionStatusLabel, money } from '@/lib/format';
 
 export type TimelineEvent = { type: string; title: string; description: string; effectiveFrom: string; effectiveTo: string | null; amountCents: number | null; inForce: boolean; evidence?: { dateBasis?: string } };
 export type TimelineData = {
@@ -10,8 +10,6 @@ export type TimelineData = {
 const DAY = 86_400_000;
 const ms = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-
-const STATUS_LABEL: Record<string, string> = { IN_FORCE: 'Vigente', SUSPENDED: 'Suspenso', TERMINATED: 'Rescindido', EXPIRED: 'Expirado', NOT_STARTED: 'Ainda não iniciado' };
 
 /** Presentation-only wording: the API title for the original term is shown as "Vigência original". */
 const displayTitle = (e: TimelineEvent) => (e.type === 'START' ? 'Vigência original' : e.title);
@@ -56,7 +54,7 @@ export function Timeline({ data }: { data: TimelineData }) {
       <div className="tl-head">
         <div>
           <span className="muted">
-            Competência <strong>{dateBR(data.at)}</strong> (linha tracejada) · situação: <strong>{STATUS_LABEL[data.stateAt.status] ?? data.stateAt.status}</strong> · teto vigente{' '}
+            Competência <strong>{dateBR(data.at)}</strong> (linha tracejada) · situação: <strong>{executionStatusLabel(data.stateAt.status)}</strong> · teto vigente{' '}
             <strong>{money(data.stateAt.ceilingCents)}</strong>
           </span>
         </div>

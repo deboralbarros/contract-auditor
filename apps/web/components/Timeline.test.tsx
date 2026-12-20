@@ -39,3 +39,18 @@ describe('Timeline', () => {
     expect(screen.getAllByText('Data de efeito não informada · revisão humana')).toHaveLength(1);
   });
 });
+
+describe('Timeline situation label', () => {
+  it.each([
+    ['IN_FORCE', 'Vigente'],
+    ['BEFORE_START', 'Ainda não iniciado'],
+    ['SUSPENDED', 'Suspenso'],
+    ['AFTER_TERMINATION_CUTOFF', 'Após a data de corte do encerramento'],
+    ['AFTER_END', 'Após o fim da vigência'],
+  ])('%s is shown as "%s", never as the raw code', (status, label) => {
+    render(<Timeline data={{ ...data, stateAt: { ...data.stateAt, status } }} />);
+    const region = screen.getByRole('region', { name: 'Linha do tempo contratual' });
+    expect(region).toHaveTextContent(`situação: ${label}`);
+    expect(region).not.toHaveTextContent(status);
+  });
+});

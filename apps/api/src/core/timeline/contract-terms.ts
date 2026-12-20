@@ -97,12 +97,9 @@ export function buildContractTerms(raw: RawContract): ContractTerms {
   };
 }
 
-export type ExecutionStatus =
-  | 'IN_FORCE'
-  | 'BEFORE_START'
-  | 'SUSPENDED'
-  | 'AFTER_TERMINATION_CUTOFF'
-  | 'AFTER_END';
+/** Every status the API can return in `stateAt.status`. The web app must have a pt-BR label for each (parity test). */
+export const EXECUTION_STATUSES = ['IN_FORCE', 'BEFORE_START', 'SUSPENDED', 'AFTER_TERMINATION_CUTOFF', 'AFTER_END'] as const;
+export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
 
 /**
  * Whether a service executed on `executionDate` (competence date, NOT invoice or approval date) was covered.

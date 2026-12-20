@@ -43,3 +43,14 @@ export const RULE: Record<string, string> = {
 export const CATEGORY: Record<string, string> = { LIMPEZA: 'Limpeza', ENGENHARIA: 'Engenharia', TI_SERVICOS: 'TI / Serviços' };
 export const ruleLabel = (code: string) => RULE[code] ?? code;
 export const categoryLabel = (code: string) => CATEGORY[code] ?? code;
+
+/** Contract situation on the competence date (`stateAt.status`). Typed as a full Record: a missing value fails to compile. */
+export type ExecutionStatusCode = 'IN_FORCE' | 'BEFORE_START' | 'SUSPENDED' | 'AFTER_TERMINATION_CUTOFF' | 'AFTER_END';
+export const EXECUTION_STATUS: Record<ExecutionStatusCode, string> = {
+  IN_FORCE: 'Vigente',
+  BEFORE_START: 'Ainda não iniciado',
+  SUSPENDED: 'Suspenso',
+  AFTER_TERMINATION_CUTOFF: 'Após a data de corte do encerramento',
+  AFTER_END: 'Após o fim da vigência',
+};
+export const executionStatusLabel = (code: string) => (EXECUTION_STATUS as Record<string, string>)[code] ?? code;
