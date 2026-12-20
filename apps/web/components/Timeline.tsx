@@ -54,7 +54,7 @@ export function Timeline({ data }: { data: TimelineData }) {
       <div className="tl-head">
         <div>
           <span className="muted">
-            Competência <strong>{dateBR(data.at)}</strong> (linha tracejada) · situação: <strong>{executionStatusLabel(data.stateAt.status)}</strong> · teto vigente{' '}
+            Competência <strong>{dateBR(data.at)}</strong> (linha escura) · situação: <strong>{executionStatusLabel(data.stateAt.status)}</strong> · teto vigente{' '}
             <strong>{money(data.stateAt.ceilingCents)}</strong>
           </span>
         </div>

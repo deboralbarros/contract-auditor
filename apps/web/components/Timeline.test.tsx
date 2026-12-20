@@ -54,3 +54,13 @@ describe('Timeline situation label', () => {
     expect(region).not.toHaveTextContent(status);
   });
 });
+
+describe('Timeline legend', () => {
+  it('describes the competence marker as it is drawn (a solid dark line, not "tracejada")', () => {
+    render(<Timeline data={data} />);
+    const region = screen.getByRole('region', { name: 'Linha do tempo contratual' });
+    expect(region).toHaveTextContent('(linha escura)');
+    expect(region).not.toHaveTextContent('tracejada');
+  });
+});
+
