@@ -54,3 +54,15 @@ export const EXECUTION_STATUS: Record<ExecutionStatusCode, string> = {
   AFTER_END: 'Após o fim da vigência',
 };
 export const executionStatusLabel = (code: string) => (EXECUTION_STATUS as Record<string, string>)[code] ?? code;
+
+/** GED document types (`clause.documentType`). Typed as a full Record: a missing type fails to compile. */
+export type DocumentTypeCode = 'CONTRATO_ORIGINAL' | 'ADITIVO' | 'TERMO_ENCERRAMENTO' | 'ORDEM_SUSPENSAO';
+export const DOCUMENT_TYPE: Record<DocumentTypeCode, string> = {
+  CONTRATO_ORIGINAL: 'Contrato original',
+  ADITIVO: 'Termo aditivo',
+  TERMO_ENCERRAMENTO: 'Termo de encerramento',
+  ORDEM_SUSPENSAO: 'Ordem de suspensão',
+};
+/** A type the app does not know yet is shown humanized ("OUTRO_TIPO" → "Outro tipo"), never as the raw code. */
+export const documentTypeLabel = (code: string): string =>
+  (DOCUMENT_TYPE as Record<string, string>)[code] ?? (code.charAt(0).toUpperCase() + code.slice(1).toLowerCase()).replace(/_/g, ' ');

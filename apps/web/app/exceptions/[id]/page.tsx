@@ -4,7 +4,7 @@ import { DecisionBar } from '@/components/DecisionBar';
 import { DraftPanel } from '@/components/DraftPanel';
 import { Timeline, type TimelineData } from '@/components/Timeline';
 import { ApiError, api, getMe } from '@/lib/api';
-import { REASONS, SEVERITY, STATUS, categoryLabel, dateBR, money, ruleLabel } from '@/lib/format';
+import { REASONS, SEVERITY, STATUS, categoryLabel, dateBR, documentTypeLabel, money, ruleLabel } from '@/lib/format';
 
 type Detail = {
   id: string; contractCode: string; regional: string; category: string; ruleCode: string; severity: string; status: string; title: string; summary: string; impactCents: number; version: number;
@@ -107,7 +107,7 @@ export default async function Workspace({ params }: { params: Promise<{ id: stri
           <div className="panel-body">
             {ex.clause ? (
               <>
-                <p className="clause-src"><strong>{ex.clause.ref}{ex.clause.title ? ` — ${ex.clause.title}` : ''}</strong><br />{ex.clause.documentType} · {ex.clause.fileName}</p>
+                <p className="clause-src"><strong>{ex.clause.ref}{ex.clause.title ? ` — ${ex.clause.title}` : ''}</strong><br />{documentTypeLabel(ex.clause.documentType)} · {ex.clause.fileName}</p>
                 <blockquote className="clause">{ex.clause.text}</blockquote>
               </>
             ) : (
