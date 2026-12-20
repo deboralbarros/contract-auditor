@@ -96,3 +96,17 @@ A stack do Docker foi validada do zero em modo mock, e o Gemini real foi validad
 - **Resultado:** `common/error-messages.ts` guarda as mensagens (`ERR`), traduz as regras do class-validator por tipo de regra (UUID, inteiro, mínimo, tamanho, enum, campo desconhecido) e documenta o corpo de erro no Swagger (`ErrorBodyDto`). O filtro de exceções virou o ponto único: erros de domínio mantêm 404/409/422, erros do framework (rota inexistente, frases padrão) ganham mensagem em pt-BR e qualquer falha inesperada vira um 500 genérico, sem vazar detalhes (o detalhe vai para o log).
 - **Teste:** percorre os cenários conhecidos (decisão sem motivo, OTHER sem comentário, aprovação com motivo, versão antiga, decisão repetida, sem token, token inválido, senha errada, papel insuficiente, outra regional, contrato e rota inexistentes, JSON malformado, corpo, id, query e data inválidos, 500 simulado) e falha se a mensagem tiver palavras em inglês, ignorando o que está entre aspas (nomes de campo e códigos). Validado por mutação (voltar uma mensagem ao inglês faz o teste falhar).
 - **Fora do escopo:** mensagens internas de logs e de exceções que nunca chegam ao cliente continuam em inglês.
+
+## Correções de bugs encontrados em uso real
+
+Sete correções, cada uma em um commit pequeno com teste de regressão (confirmado que o teste falha sem a correção nos casos 3 e 5). Nenhuma regra de negócio mudou e o seed continua gerando as mesmas exceções.
+
+1. **Status em inglês na linha do tempo:** o tipo de status passou a vir de uma lista única no backend (`EXECUTION_STATUSES`); o front tem um `Record` completo (o compilador exige todos os valores) e um teste de paridade lê o mapa do front e falha se faltar rótulo ou sobrar um valor que a API não devolve.
+2. **"Teto inicial":** o cabeçalho do contrato (`ContractSummary`) mostra o teto inicial real (efetivo menos aditivos), os aditivos e o teto vigente na competência. Teste com os valores do CT-2024-0106.
+3. **Q&A sem a cláusula do aditivo:** a pontuação passou a considerar o tipo e o nome do documento (só para ordenar, nunca para criar candidato) e a reduzir a pontuação de preâmbulos sem valor nem data. O `k` continua 3, e perguntas sem relação continuam sem trecho (anti-alucinação). Teste sintético e teste sobre o seed.
+4. **"Gerar de novo":** `?force=true` no stream da minuta ignora o reaproveitamento, cria uma nova minuta e mantém as anteriores; sem o parâmetro nada muda. Documentado no Swagger, validado (`true|false`), coberto por teste HTTP e por teste de componente. A aprovação humana continua obrigatória.
+5. **Teto histórico (`?at=`):** `timeline()` reconstrói os aditivos a partir dos eventos gravados (data declarada ou "do início, com revisão") e os repassa a `stateAt()`. Testado com dados sintéticos antes e depois da data de efeito.
+6. **Vigência original após o corte:** o prazo original e as prorrogações terminam na data de corte de encerramento (função pura `clipTermToCutoff`), então a barra não fica azul depois dela. Testado em competências antes e depois do corte.
+7. **Legenda:** "(linha tracejada)" virou "(linha escura)", que é como a linha é desenhada.
+
+Fora de escopo: dados já gravados não foram reprocessados; as correções 5 e 6 são calculadas na leitura.
