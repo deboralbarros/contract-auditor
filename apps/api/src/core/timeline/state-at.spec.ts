@@ -1,6 +1,6 @@
 import { resolvePriceVersions } from '../pricing/price-versions';
 import { buildContractTerms } from './contract-terms';
-import { coversDate, stateAt } from './state-at';
+import { coversDate, stateAt, clipTermToCutoff } from './state-at';
 
 const terms = buildContractTerms({
   code: 'C', startText: '01/03/2024', endText: '28/02/2026', extensionEndText: '28/02/2027', ceilingInitialCents: 100000000,
@@ -37,4 +37,20 @@ describe('coversDate', () => {
     [{ from: '2025-01-01', to: null }, '2030-01-01', true],
     [{ from: '2025-01-01', to: null }, '2024-12-31', false],
   ])('%j on %s', (i, d, expected) => expect(coversDate(i, d)).toBe(expected));
+});
+
+describe('clipTermToCutoff', () => {
+  const start = { type: 'START', effectiveFrom: '2023-10-01', effectiveTo: '2026-09-30' };
+  it('cuts the original term and extensions at the early-termination cut-off', () => {
+    expect(clipTermToCutoff(start, '2026-03-31')).toBe('2026-03-31');
+    expect(clipTermToCutoff({ ...start, type: 'EXTENSION' }, '2026-03-31')).toBe('2026-03-31');
+  });
+  it('keeps an end that is already before the cut-off, and does nothing without a cut-off', () => {
+    expect(clipTermToCutoff({ ...start, effectiveTo: '2026-01-31' }, '2026-03-31')).toBe('2026-01-31');
+    expect(clipTermToCutoff(start, null)).toBe('2026-09-30');
+  });
+  it('leaves other event types alone: a suspension or a price version is a fact about its own dates', () => {
+    expect(clipTermToCutoff({ type: 'SUSPENSION', effectiveFrom: '2026-05-01', effectiveTo: '2026-06-01' }, '2026-03-31')).toBe('2026-06-01');
+    expect(clipTermToCutoff({ type: 'PRICE_CHANGE', effectiveFrom: '2025-09-01', effectiveTo: null }, '2026-03-31')).toBeNull();
+  });
 });

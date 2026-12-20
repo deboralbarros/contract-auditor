@@ -11,7 +11,7 @@ import { categoryLabel, formatBrl } from '../../core/format/labels';
 import { retrieveClauses } from '../../core/parsing/retrieval';
 import { PriceVersion } from '../../core/pricing/price-versions';
 import { addendaFromEvents } from '../../core/timeline/contract-terms';
-import { coversDate, stateAt } from '../../core/timeline/state-at';
+import { clipTermToCutoff, coversDate, stateAt } from '../../core/timeline/state-at';
 import { Prisma } from '../../generated/audit/client';
 import { AuditDb } from '../../infra/audit-db';
 import { appConfig } from '../../infra/config';
@@ -61,7 +61,7 @@ export class ContractsService {
       stateAt: { status: state.status, ceilingCents: state.ceilingCents, pricesInForce: state.pricesInForce },
       events: c.events.map((e) => {
         const from = dbDateToIso(e.effectiveFrom);
-        const to = iso(e.effectiveTo);
+        const to = clipTermToCutoff({ type: e.type, effectiveFrom: from, effectiveTo: iso(e.effectiveTo) }, iso(c.terminationCutoff));
         return {
           type: e.type,
           title: e.title,

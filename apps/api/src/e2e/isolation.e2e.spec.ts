@@ -267,6 +267,29 @@ describe('GET /contracts/:code/timeline', () => {
     });
   });
 
+  describe('the original term bar stops at the early-termination cut-off', () => {
+    const code = `E2E-CUT-${run}`;
+    const timelineAt = async (at: string) => (await api().get(`/contracts/${code}/timeline?at=${at}`).set(as('sulAuditor')).expect(200)).body;
+    const start = (body: { events: { type: string; effectiveTo: string | null; inForce: boolean }[] }) => body.events.find((e) => e.type === 'START')!;
+    beforeAll(async () => {
+      await db.contract.create({
+        data: {
+          code, category: 'LIMPEZA', regional: 'SUL', startDate: new Date('2023-10-01'), originalEnd: new Date('2026-09-30'), terminationCutoff: new Date('2026-03-31'), effectiveEnd: new Date('2026-03-31'), ceilingCents: 30_000_000, addendaCents: 0,
+          events: { create: [{ type: 'START', effectiveFrom: new Date('2023-10-01'), effectiveTo: new Date('2026-09-30'), title: 'Início da vigência', description: 'x', source: 't' }] },
+        },
+      });
+    });
+    afterAll(() => db.contract.deleteMany({ where: { code } }));
+
+    it('in force up to the cut-off, no longer after it, and the bar ends at the cut-off', async () => {
+      const before = await timelineAt('2026-03-31');
+      expect(start(before)).toMatchObject({ inForce: true, effectiveTo: '2026-03-31' });
+      const after = await timelineAt('2026-04-01');
+      expect(start(after)).toMatchObject({ inForce: false, effectiveTo: '2026-03-31' });
+      expect(after.stateAt.status).toBe('AFTER_TERMINATION_CUTOFF');
+    });
+  });
+
   it('another regional: 404 identical to a missing contract', async () => {
     const other = await api().get(`/contracts/${NE}/timeline`).set(as('sulAuditor')).expect(404);
     const missing = await api().get(`/contracts/E2E-NOPE-${run}/timeline`).set(as('sulAuditor')).expect(404);

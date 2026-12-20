@@ -32,3 +32,14 @@ export function stateAt(
 export function coversDate(interval: Pick<DateInterval, 'from'> & { to: IsoDate | null }, date: IsoDate): boolean {
   return date >= interval.from && (interval.to === null || date <= interval.to);
 }
+
+/**
+ * The term of an event that stops at the early-termination cut-off: nothing of the original term or of an extension is
+ * in force after it. Other event types (suspensions, price versions, addenda) are facts about their own dates and are
+ * left untouched. `from` after the cut-off yields an empty interval (`to` = `from` - never covers a later date).
+ */
+export function clipTermToCutoff<T extends { type: string; effectiveTo: IsoDate | null; effectiveFrom: IsoDate }>(event: T, cutoff: IsoDate | null): IsoDate | null {
+  if (!cutoff || (event.type !== 'START' && event.type !== 'EXTENSION')) return event.effectiveTo;
+  const end = event.effectiveTo ?? cutoff;
+  return end < cutoff ? end : cutoff;
+}
