@@ -1,4 +1,5 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { DraftStatus } from '../../../generated/audit/client';
 
 export class DraftDto {
@@ -31,4 +32,11 @@ export class ApproveDraftDto {
    */
   @IsOptional() @IsString() @MaxLength(8000)
   content?: string;
+}
+
+export class StreamDraftQuery {
+  @ApiPropertyOptional({ enum: ['true', 'false'], example: 'true', description: 'Com `true`, ignora a minuta já gerada por IA e cria uma nova (a anterior fica no histórico). Padrão: reaproveita a minuta existente para os mesmos fatos e o mesmo modelo.' })
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  force?: string;
 }

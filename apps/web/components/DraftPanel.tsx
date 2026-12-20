@@ -19,6 +19,7 @@ export function DraftPanel({ exceptionId, canApprove }: { exceptionId: string; c
   const [draftId, setDraftId] = useState<string | null>(null);
   const [approved, setApproved] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [force, setForce] = useState(false); // "Gerar de novo" asks for a NEW draft instead of the stored one
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const closed = useRef(false);
@@ -29,7 +30,7 @@ export function DraftPanel({ exceptionId, canApprove }: { exceptionId: string; c
     setText('');
     setNoAi(false);
     setMsg(null);
-    const es = new EventSource(`/api/bff/exceptions/${exceptionId}/draft/stream`);
+    const es = new EventSource(`/api/bff/exceptions/${exceptionId}/draft/stream${force ? '?force=true' : ''}`);
     const data = (e: Event) => JSON.parse((e as MessageEvent).data);
     es.addEventListener('status', () => setPhase('streaming'));
     es.addEventListener('chunk', (e) => {
@@ -59,7 +60,7 @@ export function DraftPanel({ exceptionId, canApprove }: { exceptionId: string; c
       closed.current = true;
       es.close();
     };
-  }, [exceptionId, attempt]);
+  }, [exceptionId, attempt]); // eslint-disable-line react-hooks/exhaustive-deps -- `force` is always set together with `attempt`
 
   const approve = useCallback(async () => {
     setBusy(true);
@@ -135,7 +136,7 @@ export function DraftPanel({ exceptionId, canApprove }: { exceptionId: string; c
             {canApprove && !approved && (
               <div className="row">
                 <button className="primary" onClick={approve} disabled={busy || !text.trim()}>{busy ? 'Aprovando…' : text !== original ? 'Aprovar com edições' : 'Aprovar minuta'}</button>
-                <button className="secondary" onClick={() => setAttempt((a) => a + 1)} disabled={busy}>Gerar de novo</button>
+                <button className="secondary" onClick={() => { setForce(true); setAttempt((a) => a + 1); }} disabled={busy}>Gerar de novo</button>
               </div>
             )}
             {!canApprove && !approved && <p className="perm-note">Somente gestores regionais aprovam minutas.</p>}

@@ -51,14 +51,15 @@ export class DraftsService {
    * Opens the SSE stream. Scope and permissions fail BEFORE the stream starts (plain 404/403). From then on the
    * stream always ends with a `done` event: `READY` from the AI or `FALLBACK` from the template.
    */
-  async openStream(user: AuthUser, id: string): Promise<Observable<MessageEvent>> {
+  async openStream(user: AuthUser, id: string, force = false): Promise<Observable<MessageEvent>> {
     const detail = await this.exceptions.detail(user, id);
     const facts = toFacts(detail);
     const request: DraftRequest = { task: 'DRAFT', facts };
     const hash = promptHash(buildPrompt(request));
 
     // Reuse only text produced by THIS model for THESE exact facts (a mock draft must never be served as a real one).
-    const reusable = await this.db.aiDraft.findFirst({ where: { exceptionId: id, promptHash: hash, model: this.gateway.provider.model, status: { in: ['READY', 'APPROVED'] }, generatedByAi: true }, orderBy: { createdAt: 'desc' } });
+    // `force` (the "Gerar de novo" button) skips the reuse: a NEW draft is created and the previous ones stay as history.
+    const reusable = force ? null : await this.db.aiDraft.findFirst({ where: { exceptionId: id, promptHash: hash, model: this.gateway.provider.model, status: { in: ['READY', 'APPROVED'] }, generatedByAi: true }, orderBy: { createdAt: 'desc' } });
 
     return new Observable<MessageEvent>((sub) => {
       const ac = new AbortController();

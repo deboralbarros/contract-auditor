@@ -225,6 +225,38 @@ describe('healthy AI: streaming, caching and human approval', () => {
     expect(await db.aiDraft.count({ where: { exceptionId: freshEx.id } })).toBe(1);
   });
 
+  it('?force=true ignores the stored AI draft, creates a new one and keeps the previous one as history', async () => {
+    const ex = await newException();
+    const forced = async (id: string, query = '?force=true') => parseSse((await sseText(h.api().get(`/exceptions/${id}/draft/stream${query}`).set(auth('auditor'))).expect(200)).body);
+    const first = await stream(ex.id);
+    const firstId = first[first.length - 1].data.draftId;
+    const calls = spy.mock.calls.length;
+
+    const again = await forced(ex.id);
+    expect(again[0].data).toMatchObject({ state: 'GENERATING' }); // not CACHED
+    expect(spy.mock.calls.length).toBe(calls + 1); // the model really ran again
+    const last = again[again.length - 1].data;
+    expect(last).toMatchObject({ status: 'READY', generatedByAi: true });
+    expect(last.draftId).not.toBe(firstId);
+    const rows = await db.aiDraft.findMany({ where: { exceptionId: ex.id }, orderBy: { createdAt: 'asc' } });
+    expect(rows.map((r) => r.id)).toEqual([firstId, last.draftId]); // history preserved
+    expect(rows.every((r) => r.status === 'READY')).toBe(true);
+
+    // without the parameter (or with force=false) the newest AI draft is reused again
+    expect((await stream(ex.id))[0].data).toMatchObject({ state: 'CACHED' });
+    expect((await forced(ex.id, '?force=false'))[0].data).toMatchObject({ state: 'CACHED' });
+    await h.api().get(`/exceptions/${ex.id}/draft/stream?force=talvez`).set(auth('auditor')).expect(400);
+  });
+
+  it('a forced draft is still only a draft: nothing is approved until a manager does it', async () => {
+    const ex = await newException();
+    await stream(ex.id);
+    const forced = parseSse((await sseText(h.api().get(`/exceptions/${ex.id}/draft/stream?force=true`).set(auth('auditor'))).expect(200)).body);
+    expect(forced[forced.length - 1].data.status).toBe('READY');
+    expect(await db.aiDraft.count({ where: { exceptionId: ex.id, status: 'APPROVED' } })).toBe(0);
+    await h.api().post(`/exceptions/${ex.id}/draft/approve`).set(auth('auditor')).send({ draftId: forced[forced.length - 1].data.draftId }).expect(403);
+  });
+
   it('a stored draft is only reused by the same model: another model generates its own', async () => {
     const other = Object.assign(new MockAiProvider(), { model: 'another-model' });
     const h2 = await makeApp(other);
